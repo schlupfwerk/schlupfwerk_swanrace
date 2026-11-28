@@ -5,6 +5,8 @@ All notable changes to Swan Race. The format follows
 
 ## [1.0.2] - 2026-11-28
 
+Released as build 101.
+
 ### Added
 
 - The home screen shows the name of the map running behind the menu.
