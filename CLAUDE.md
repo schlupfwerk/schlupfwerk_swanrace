@@ -403,6 +403,9 @@ descida:
   (`shaders/feather.gdshader`) com cor sólida ou gradiente vertical; os acessórios são
   peças simples já presentes no modelo, ligadas/desligadas e recoloridas. Sem textura
   nem modelo novo por item. Todo item tem um **id fixo que nunca muda**.
+- **Trabalho fora da thread principal** (renderizar músicas etc.) sempre por `Background.run`
+  (autoload), nunca `WorkerThreadPool.add_task` direto: tarefa que ninguém espera faz o jogo dar
+  crash ao fechar.
 - **Simulação em passo fixo** (60 ticks/s) dentro do `Swan`, com interpolação na hora
   de desenhar: determinística e lisa em qualquer taxa de quadros.
 - **Save:** guarda itens ganhos, personalização, recordes e configurações. O **save
