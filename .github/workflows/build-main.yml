@@ -34,6 +34,8 @@ concurrency:
 env:
   GODOT_VERSION: "4.7.2"
   SHARE_URL: "smb://mac@192.168.15.34/Shared"
+  # Builds kept per platform on the deploy share.
+  KEEP_BUILDS: "5"
 
 jobs:
   build:
@@ -103,7 +105,8 @@ jobs:
 
       - name: Package and copy to the deploy share
         run: |
-          # One folder per platform, one subfolder per build, so the history stays:
+          # One folder per platform, one subfolder per build; only the newest
+          # KEEP_BUILDS of each platform stay:
           #   artefatos/windows/1.0.1-build00089/SwanRace-1.0.1-build00089-windows-x64.zip
           #   artefatos/linux/..., artefatos/android/..., artefatos/ios/ (when iOS is signed)
           pkg=builds/pkg
@@ -133,9 +136,26 @@ jobs:
             mkdir -p "$ARTIFACTS_DIR/$platform"
             rm -rf "$dest.partial"
             cp -R "$src" "$dest.partial"
-            rm -rf "$dest"
-            mv "$dest.partial" "$dest"
+            # A folder open on Windows cannot be removed ("Resource busy"): then
+            # copy into it instead.
+            rm -rf "$dest" || true
+            if [ -d "$dest" ]; then
+              cp -R "$dest.partial/." "$dest/"
+              rm -rf "$dest.partial"
+            else
+              mv "$dest.partial" "$dest"
+            fi
             ls -la "$dest"
+
+            # Delete the oldest builds (by build number) so the disk does not fill up.
+            ls "$ARTIFACTS_DIR/$platform" | { grep -E -- '-build[0-9]+' || true; } \
+              | { grep -v '\.partial$' || true; } \
+              | awk -F'-build' '{print $2 " " $0}' | sort -rn \
+              | tail -n +$((KEEP_BUILDS + 1)) | cut -d' ' -f2- \
+              | while IFS= read -r old; do
+                  echo "Removing old build $platform/$old"
+                  rm -rf "$ARTIFACTS_DIR/$platform/$old" || echo "::warning::Could not remove $platform/$old"
+                done
           done
 
       - name: Clean the build machine
