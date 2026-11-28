@@ -1,7 +1,8 @@
 class_name AlpsScenery
 extends RefCounted
 ## Builds the Swiss Alps around an AlpsCourse: the snowy slope with fences,
-## pines and rocks, the alpine road with guard rails, lines and pine forest,
+## pines and rocks, the alpine road with guard rails, lines, patches of snow on
+## the grass and pines with icy tips,
 ## mountains all around, the start and finish gates, logs and the animals'
 ## bodies. Along parts of the road the forest opens into pastures with cows
 ## grazing, which moo as the player goes by (ProximitySound). Decoration only: what
@@ -11,6 +12,13 @@ extends RefCounted
 const PASTURES := [[130.0, 300.0], [540.0, 690.0]]
 const SNOW := Color("f1f5fa")
 const SNOW_SHADE := Color("d9e3ee")
+const ICE := Color("bfe4ff")
+## Past the ski slope the snow gives way to grass in patches over this many
+## meters; from there on a few patches are left (VERGE_SNOW_LEFT of the most).
+const SNOW_FADE := 350.0
+const VERGE_SNOW_LEFT := 0.25
+## Slices each wide strip of the verge is cut into, so the patches have a shape.
+const VERGE_SLICES := 6
 const ASPHALT := Color("4b4e54")
 const GRAVEL := Color("9a9183")
 const GRASS := Color("5d8c3a")
@@ -112,6 +120,9 @@ static func _build_ground(parent: Node3D, course: AlpsCourse, room: PackedVector
 	var noise := FastNoiseLite.new()
 	noise.seed = 5
 	noise.frequency = 0.06
+	var patches := FastNoiseLite.new()
+	patches.seed = 11
+	patches.frequency = 0.035
 	var st := MeshKit.begin()
 	var count := course.sample_count()
 	var i := 0
@@ -127,14 +138,50 @@ static func _build_ground(parent: Node3D, course: AlpsCourse, room: PackedVector
 				_v3(course.edge(i, a[n + 1][0]), a[n + 1][1]),
 			]
 			var colors := [a[n][2], b[n][2], b[n + 1][2], a[n + 1][2]]
-			for k in 4:
-				var c: Vector3 = corners[k]
-				colors[k] = (colors[k] as Color) * (0.95 + 0.07 * noise.get_noise_2d(c.x, c.z))
-			_quad(st, corners[0], corners[1], corners[2], corners[3],
-					colors[0], colors[1], colors[2], colors[3])
+			var at := [course.lengths[i], course.lengths[j], course.lengths[j], course.lengths[i]]
+			# Cutting along the flat quad keeps the shape; only the colors get finer.
+			var verge: bool = colors.has(GRASS)
+			var slices := VERGE_SLICES if verge else 1
+			for s in slices:
+				var from := float(s) / slices
+				var to := float(s + 1) / slices
+				var piece := [
+					(corners[0] as Vector3).lerp(corners[3], from),
+					(corners[1] as Vector3).lerp(corners[2], from),
+					(corners[1] as Vector3).lerp(corners[2], to),
+					(corners[0] as Vector3).lerp(corners[3], to),
+				]
+				var shades := [
+					(colors[0] as Color).lerp(colors[3], from),
+					(colors[1] as Color).lerp(colors[2], from),
+					(colors[1] as Color).lerp(colors[2], to),
+					(colors[0] as Color).lerp(colors[3], to),
+				]
+				for k in 4:
+					var c: Vector3 = piece[k]
+					if verge:
+						var snow := _verge_snow(at[k], patches.get_noise_2d(c.x, c.z))
+						# The gravel shoulder stays clear.
+						var lateral_mix := from if k < 2 else to
+						var grassy := lerpf(1.0 if colors[0] == GRASS else 0.0,
+								1.0 if colors[3] == GRASS else 0.0, lateral_mix)
+						shades[k] = (shades[k] as Color).lerp(SNOW_SHADE, snow * grassy)
+					shades[k] = (shades[k] as Color) * (0.95 + 0.07 * noise.get_noise_2d(c.x, c.z))
+				_quad(st, piece[0], piece[1], piece[2], piece[3],
+						shades[0], shades[1], shades[2], shades[3])
 		i = j
 	st.generate_normals()
 	_add_mesh(parent, st.commit(), _ground_material(), false)
+
+
+## How snowy (0 to 1) the grass is at distance `d`, for a patch noise value
+## (about -0.7 to 0.7): all snow where the ski slope ends, then patches of snow
+## and grass, with less and less snow.
+static func _verge_snow(d: float, patch: float) -> float:
+	var gone := smoothstep(0.0, SNOW_FADE, d - AlpsCourse.SNOW_END)
+	var level := lerpf(1.2, VERGE_SNOW_LEFT, gone)
+	var here := 0.5 + patch * 0.8
+	return smoothstep(here - 0.08, here + 0.08, level)
 
 
 ## A wide meadow under everything, at the valley floor, so no gap shows
@@ -264,7 +311,8 @@ static func _edge_point(course: CourseTrack, i: int, side: float, out: float) ->
 
 # --- Pines, rocks, logs --------------------------------------------------------
 
-## A pine: a trunk and four stacked cones, darker at the bottom.
+## A pine: a trunk and four stacked cones, darker at the bottom. Snowy pines
+## have snow on every tier; the others have ice on the tip.
 static func _pine_mesh(snowy: bool) -> Mesh:
 	var st := MeshKit.begin()
 	MeshKit.add(st, MeshKit.cylinder(0.22, 0.16, 2.0, 6), _at(Vector3(0, 1.0, 0)), TRUNK)
@@ -275,6 +323,8 @@ static func _pine_mesh(snowy: bool) -> Mesh:
 		MeshKit.add(st, MeshKit.cylinder(r, 0.0, 2.2, 8), _at(Vector3(0, y + 1.1, 0)), green)
 		if snowy:
 			MeshKit.add(st, MeshKit.cylinder(r * 0.55, 0.0, 0.9, 8), _at(Vector3(0, y + 1.75, 0)), SNOW)
+		elif n == 3:
+			MeshKit.add(st, MeshKit.cylinder(r * 0.65, 0.0, 1.2, 8), _at(Vector3(0, y + 1.65, 0)), ICE)
 	return MeshKit.finish(st)
 
 
