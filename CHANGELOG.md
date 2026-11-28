@@ -3,6 +3,13 @@
 All notable changes to Swan Race. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.3] - not yet tagged
+
+### Changed
+
+- Swiss Alps: past the ski slope, the snow beside the road gives way to grass in patches, and the
+  pines along the road have ice on their tips. (#41)
+
 ## [1.0.2] - 2026-11-28
 
 Released as build 101.
@@ -56,5 +63,6 @@ Released as build 101.
 - Deploy share organised as one folder per platform and per build. (#30)
 - The build mounts the deploy share again when its session has gone stale. (#36)
 
+[1.0.3]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...main
 [1.0.2]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.0...v1.0.1
