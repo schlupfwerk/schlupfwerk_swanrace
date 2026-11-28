@@ -1,0 +1,135 @@
+# Builds every platform on each push to main, on the self-hosted Mac mini build
+# machine, and drops the artifacts in the shared deploy folder of the home LAN.
+# Then it removes everything the build left on the machine.
+#
+# Runs only on push to main (and by hand from the Actions tab). Never add
+# pull_request triggers here: the repository is public and this runner is a
+# private machine that holds the signing keys.
+#
+# Machine-specific paths come from the runner's .env file (~/actions-runner/.env):
+#   GODOT_BIN          Godot editor binary (same version as GODOT_VERSION)
+#   JAVA_HOME          JDK 17 (Godot's Gradle build does not run on newer JDKs)
+#   ANDROID_HOME       Android SDK
+#   SWANRACE_KEYSTORE  Android release keystore (alias swan-race)
+#   ARTIFACTS_DIR      shared deploy folder (SMB share mounted on the Mac)
+# The keystore password is read from the login Keychain
+# (service swanrace-android-keystore), never stored in the repository.
+
+name: Build (main)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One build at a time; a newer push waits instead of cancelling a build in progress.
+concurrency:
+  group: build-main
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.7.2"
+  SHARE_URL: "smb://mac@192.168.15.34/Shared"
+
+jobs:
+  build:
+    # Forks never reach the private build machine.
+    if: github.repository == 'schlupfwerk/schlupfwerk_swanrace'
+    runs-on: [self-hosted, macOS, ARM64, swanrace-build]
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          clean: true
+          # The build number is the commit count, so the whole history is needed.
+          fetch-depth: 0
+
+      - name: Check the build machine
+        run: |
+          "$GODOT_BIN" --version | grep -q "^${GODOT_VERSION}.stable" \
+            || { echo "::error::Godot ${GODOT_VERSION} expected at $GODOT_BIN"; exit 1; }
+          test -f "$SWANRACE_KEYSTORE" || { echo "::error::Keystore not found: $SWANRACE_KEYSTORE"; exit 1; }
+          # Mount the deploy share if a reboot dropped it (password in the Keychain).
+          if [ ! -d "$ARTIFACTS_DIR/.." ] || ! mount | grep -q " on $(dirname "$ARTIFACTS_DIR") "; then
+            osascript -e "mount volume \"$SHARE_URL\""
+          fi
+          mkdir -p "$ARTIFACTS_DIR"
+
+      - name: Version
+        run: |
+          base=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          build=$(printf "%05d" "$(git rev-list --count HEAD)")
+          echo "VERSION=${base}-build${build}" >> "$GITHUB_ENV"
+          echo "Building ${base}-build${build} ($(git rev-parse --short HEAD))"
+
+      - name: Import the project
+        run: '"$GODOT_BIN" --headless --path . --import'
+
+      - name: Export Windows and Linux
+        run: |
+          mkdir -p builds/windows builds/windows_x86_32 builds/linux
+          "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" builds/windows/SwanRace.exe
+          "$GODOT_BIN" --headless --path . --export-release "Windows Desktop x86_32" builds/windows_x86_32/SwanRace.exe
+          "$GODOT_BIN" --headless --path . --export-release "Linux" builds/linux/SwanRace.x86_64
+          test -s builds/windows/SwanRace.exe
+          test -s builds/windows_x86_32/SwanRace.exe
+          test -s builds/linux/SwanRace.x86_64
+
+      - name: Export Android (APK and AAB, signed)
+        run: |
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$(security find-generic-password -s swanrace-android-keystore -w)
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$SWANRACE_KEYSTORE"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="swan-race"
+          mkdir -p builds/android
+          "$GODOT_BIN" --headless --path . --export-release "Android" builds/android/SwanRace.apk
+          "$GODOT_BIN" --headless --path . --install-android-build-template \
+            --export-release "Android Produção" builds/android/swan_race.aab
+          test -s builds/android/SwanRace.apk
+          test -s builds/android/swan_race.aab
+
+      - name: Package and copy to the deploy share
+        run: |
+          out="builds/pkg/${VERSION}"
+          mkdir -p "$out"
+          licenses="LICENSE LICENSE-EXCEPTION.md ASSETS_LICENSE.md TRADEMARKS.md"
+          built_on=$(TZ=America/Sao_Paulo date +%d/%m/%Y)
+          readme() {
+            sed -e "s/{VERSION}/${VERSION%-build*}/g" -e "s/{BUILD}/${VERSION##*-build}/g" \
+              -e "s|{DATE}|${built_on}|g" dist/windows/LEIA-ME.txt > "$1/LEIA-ME.txt"
+          }
+          for arch in x64 x86; do
+            dir=builds/windows; [ "$arch" = x86 ] && dir=builds/windows_x86_32
+            cp $licenses "$dir/"; readme "$dir"
+            (cd "$dir" && zip -q -9 -r "$OLDPWD/$out/SwanRace-${VERSION}-windows-${arch}.zip" .)
+          done
+          cp $licenses builds/linux/
+          tar -czf "$out/SwanRace-${VERSION}-linux-x64.tar.gz" -C builds/linux .
+          cp builds/android/SwanRace.apk "$out/SwanRace-${VERSION}.apk"
+          cp builds/android/swan_race.aab "$out/SwanRace-${VERSION}.aab"
+          printf "Swan Race %s\nCommit: %s\nBuilt: %s\n" "$VERSION" "$GITHUB_SHA" "$(date '+%Y-%m-%d %H:%M %Z')" > "$out/BUILD.txt"
+          (cd "$out" && shasum -a 256 SwanRace-* > SHA256SUMS.txt)
+          # Copy to a temporary name first so a half-copied folder never looks finished.
+          rm -rf "$ARTIFACTS_DIR/.${VERSION}.partial"
+          cp -R "$out" "$ARTIFACTS_DIR/.${VERSION}.partial"
+          rm -rf "$ARTIFACTS_DIR/${VERSION}"
+          mv "$ARTIFACTS_DIR/.${VERSION}.partial" "$ARTIFACTS_DIR/${VERSION}"
+          ls -la "$ARTIFACTS_DIR/${VERSION}"
+
+      - name: Clean the build machine
+        if: always()
+        run: |
+          # Stop the Gradle daemon Godot started (it keeps ~1 GB of RAM otherwise).
+          pkill -f GradleDaemon || true
+          # Remove the checkout (builds/, android/, .godot/) but keep the caches
+          # (~/.gradle) that make the next build fast.
+          cd "$GITHUB_WORKSPACE/.."
+          rm -rf "$GITHUB_WORKSPACE"
+          mkdir -p "$GITHUB_WORKSPACE"
+          rm -rf "$RUNNER_TEMP"/* 2>/dev/null || true
