@@ -65,7 +65,7 @@ func _ready() -> void:
 	add_child(_music)
 	if _music_stream == null and not _music_rendering:
 		_music_rendering = true
-		WorkerThreadPool.add_task(func() -> void: _music_stream = SoftMusic.load_or_render())
+		Background.run(func() -> void: _music_stream = SoftMusic.load_or_render())
 	_select_tab.call_deferred(Tab.RACE)
 
 

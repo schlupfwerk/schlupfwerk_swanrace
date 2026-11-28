@@ -101,7 +101,7 @@ func _ready() -> void:
 	if _music_stream == null and not _music_rendering:
 		# Rendering the loops takes a moment: do it off the main thread.
 		_music_rendering = true
-		WorkerThreadPool.add_task(func() -> void:
+		Background.run(func() -> void:
 			_music_stream = IslandMusic.load_or_render()
 			_final_stream = FinalLapMusic.load_or_render()
 			_podium_stream = VictoryMusic.load_or_render())
