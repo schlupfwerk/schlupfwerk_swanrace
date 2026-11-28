@@ -55,7 +55,7 @@ static var _music_rendering := false
 
 func _ready() -> void:
 	Settings.apply_menu_scale(true)
-	Scenery.add_environment(self)
+	# Sky and sun come with the demo's map (each map has its own).
 	add_child(_demo)
 	_editor.position = EDITOR_SPOT
 	add_child(_editor)

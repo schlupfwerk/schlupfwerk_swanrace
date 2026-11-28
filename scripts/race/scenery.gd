@@ -7,6 +7,15 @@ const SAND := Color("bf9c6b")
 
 
 static func add_environment(parent: Node) -> void:
+	var world_env := WorldEnvironment.new()
+	world_env.environment = make_environment()
+	world_env.add_to_group("world_environment")
+	parent.add_child(world_env)
+	parent.add_child(make_sun())
+
+
+## The day sky (sky, glow, fog), with the video settings applied.
+static func make_environment() -> Environment:
 	var sky_material := ProceduralSkyMaterial.new()
 	sky_material.sky_top_color = Color("4f8fe0")
 	sky_material.sky_horizon_color = Color("bcd6ef")
@@ -39,11 +48,11 @@ static func add_environment(parent: Node) -> void:
 	env.ssao_intensity = 1.6
 	env.ssao_power = 1.4
 	Settings.configure_environment(env)
-	var world_env := WorldEnvironment.new()
-	world_env.environment = env
-	world_env.add_to_group("world_environment")
-	parent.add_child(world_env)
+	return env
 
+
+## The low afternoon sun, with the video settings applied.
+static func make_sun() -> DirectionalLight3D:
 	var sun := DirectionalLight3D.new()
 	# Low enough to be seen in the sky along part of the lap, with long shadows.
 	sun.rotation_degrees = Vector3(-26, 150, 0)
@@ -56,7 +65,7 @@ static func add_environment(parent: Node) -> void:
 	# (they depend on the renderer). So does the ambient light.
 	sun.add_to_group("sun")
 	Settings.configure_sun(sun)
-	parent.add_child(sun)
+	return sun
 
 
 static func flat(color: Color, roughness: float) -> StandardMaterial3D:

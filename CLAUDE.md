@@ -174,8 +174,12 @@ prioridade.
   do conteúdo leva às abas, ←/→ troca (uma vez por toque), ↓ entra. Também Tab/PgUp ou clique.
   **Gatilhos não trocam de aba** (disparavam várias vezes). Abre na aba Correr. Música suave.
 - **Fundo:** uma **corrida simulada** (`DemoRace`) com cisnes sorteados (bots), vista de cima por uma
-  **câmera de drone**, sem sons de passos. A cada **15 s** muda de mapa; enquanto só existe a Ilha
-  Deserta, ela só reinicia (`DemoRace.MAP_TIME`, TODO: trocar de mapa quando houver outros).
+  **câmera de drone**, sem sons de passos, num **mapa sorteado** que troca a cada **15 s**
+  (`DemoRace.MAP_TIME`) por outro sorteado (nunca o mesmo duas vezes seguidas), largando de um ponto
+  qualquer do mapa. Montar o cenário de um mapa leva de 0,1 a 4 s, então o próximo é montado numa
+  thread (`Background.run`) enquanto o atual aparece; a troca só encaixa o pronto (~0,1-0,3 s). Até
+  o primeiro ficar pronto, aparece só o céu. Cada mapa traz o próprio céu e sol; o editor de
+  personagens usa o céu de dia na própria câmera.
 - **Correr:** voltas, corredores (1 a 12) e dificuldade, e o botão **CORRER** (A/Cruz, Enter ou
   Start). Ele abre o **seletor de personagem**: "Correr assim" começa a corrida; "Personalizar" vai
   para Meus personagens com aquele personagem.
@@ -405,7 +409,8 @@ descida:
   nem modelo novo por item. Todo item tem um **id fixo que nunca muda**.
 - **Trabalho fora da thread principal** (renderizar músicas etc.) sempre por `Background.run`
   (autoload), nunca `WorkerThreadPool.add_task` direto: tarefa que ninguém espera faz o jogo dar
-  crash ao fechar.
+  crash ao fechar. Ao fechar, o `Background` espera as tarefas atendendo o `RenderingServer`
+  (montar cenário numa thread depende da thread principal; esperar parado trava o jogo).
 - **Simulação em passo fixo** (60 ticks/s) dentro do `Swan`, com interpolação na hora
   de desenhar: determinística e lisa em qualquer taxa de quadros.
 - **Save:** guarda itens ganhos, personalização, recordes e configurações. O **save
@@ -454,7 +459,7 @@ iOS fica para quando houver um Mac; o Steam, para depois do protótipo.
 Critério de sucesso: **é divertido nos primeiros 30 segundos?**
 
 **Depois (anotado):** controle de hora do dia e clima; neve escorregadia; o voo (o dono
-do projeto vai explicar antes); novos mapas (e trocar o mapa da corrida demo da home).
+do projeto vai explicar antes); novos mapas.
 
 ## Ambiente de desenvolvimento (Windows)
 1. **Godot 4**, a versão estável padrão (**não** a .NET), de godotengine.org.

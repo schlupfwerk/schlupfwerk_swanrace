@@ -33,5 +33,12 @@ func _process(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	for id: int in _tasks:
+		# A task building scenery asks the RenderingServer things that only the
+		# main thread answers, once per frame. Blocking here would leave it
+		# waiting forever (the game hangs when it closes), so keep answering
+		# until the task is done.
+		while not WorkerThreadPool.is_task_completed(id):
+			RenderingServer.force_sync()
+			OS.delay_msec(2)
 		WorkerThreadPool.wait_for_task_completion(id)
 	_tasks.clear()

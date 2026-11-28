@@ -159,6 +159,9 @@ func _build_stage() -> void:
 
 	_camera.position = CENTER_CAMERA
 	_camera.fov = 50.0
+	# Always the day sky behind the swan, whatever map the home demo shows
+	# (the demo's map brings its own sky, like space on the sidereal circuit).
+	_camera.environment = Scenery.make_environment()
 	add_child(_camera)
 	_camera.look_at.call_deferred(to_global(CENTER_LOOK))
 
