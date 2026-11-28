@@ -4,6 +4,9 @@ extends Button
 ## - Controller: left/right (d-pad or stick), A/Cross = next, X/Square = back.
 ## - Keyboard: left/right arrows, Enter = next, Backspace = back.
 ## - Mouse/touch: the ‹ and › buttons (or right click = back).
+## - On phones the row itself ignores taps (only ‹ and › change the value), so
+##   a finger dragging over the rows scrolls the list instead of changing them;
+##   rows and arrows are also bigger there, for fingers.
 
 signal value_changed(index: int)
 
@@ -17,15 +20,19 @@ var _prev := Button.new()
 var _next := Button.new()
 ## Normal text size; long names and values shrink below it to fit, never "...".
 var _text_size := 21
+## Phone layout: bigger targets, and the row lets drags through to the scroll.
+var _touch := Settings.is_mobile()
 
 
 func setup(p_label: String, p_options: PackedStringArray, p_index: int) -> OptionRow:
 	label_text = p_label
 	options = p_options
 	index = clampi(p_index, 0, options.size() - 1)
-	custom_minimum_size.y = 44
+	custom_minimum_size.y = 52 if _touch else 44
 	button_mask = MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT
 	action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	if _touch:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
 	_refresh()
 	return self
@@ -83,7 +90,7 @@ func _build() -> void:
 
 	for arrow: Button in [_prev, _next]:
 		arrow.focus_mode = Control.FOCUS_NONE
-		arrow.custom_minimum_size = Vector2(38, 0)
+		arrow.custom_minimum_size = Vector2(56 if _touch else 38, 0)
 		arrow.add_theme_font_size_override("font_size", 26)
 		# Own slim style: the theme's button padding made the arrows taller than
 		# the row (they hung below it). The extra bottom margin lifts the ‹ ›
@@ -160,15 +167,15 @@ func set_enabled(enabled: bool) -> void:
 
 ## Smaller text and height, for dense menus.
 func compact() -> OptionRow:
-	custom_minimum_size.y = 34
-	_name.custom_minimum_size.x = 150
+	custom_minimum_size.y = 44 if _touch else 34
+	_name.custom_minimum_size.x = 110 if _touch else 150
 	_text_size = 17
 	_name.add_theme_font_size_override("font_size", _text_size)
 	_value.add_theme_font_size_override("font_size", _text_size)
 	_fit_texts()
 	for arrow: Button in [_prev, _next]:
-		arrow.custom_minimum_size.x = 30
-		arrow.add_theme_font_size_override("font_size", 20)
+		arrow.custom_minimum_size.x = 44 if _touch else 30
+		arrow.add_theme_font_size_override("font_size", 24 if _touch else 20)
 	return self
 
 

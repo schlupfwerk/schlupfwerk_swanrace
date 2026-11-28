@@ -5,8 +5,9 @@ extends VBoxContainer
 ## require one in apps for children. Works with mouse, touch, keyboard and
 ## controller.
 ##
-## The question is a multiplication with three answer buttons. A wrong answer
-## asks a new question; Back or "Cancel" closes the gate.
+## The question is a multiplication with three answer buttons and "Cancel" on
+## the same row (one row: it fits short phone screens). A wrong answer asks a
+## new question; Back or "Cancel" closes the gate.
 
 signal passed
 signal cancelled
@@ -38,22 +39,25 @@ func _init() -> void:
 		button.pressed.connect(_pick.bind(n))
 		row.add_child(button)
 		_buttons.append(button)
+	# A gap, then Cancel at the end of the answers' row.
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 16
+	row.add_child(gap)
 	_cancel.text = tr("GATE_CANCEL")
-	_cancel.custom_minimum_size = Vector2(220, 48)
-	_cancel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_cancel.custom_minimum_size = Vector2(180, 56)
 	_cancel.add_theme_font_size_override("font_size", 20)
 	_cancel.pressed.connect(cancel)
-	add_child(_cancel)
-	# Focus stays inside the gate: left/right between answers, down to Cancel.
-	for n in CHOICES:
-		var button := _buttons[n]
-		button.focus_neighbor_left = button.get_path_to(_buttons[maxi(n - 1, 0)])
-		button.focus_neighbor_right = button.get_path_to(_buttons[mini(n + 1, CHOICES - 1)])
+	row.add_child(_cancel)
+	# Focus stays inside the gate: left/right along the row (answers, then
+	# Cancel); up and down stay put.
+	var order: Array[Button] = _buttons.duplicate()
+	order.append(_cancel)
+	for n in order.size():
+		var button := order[n]
+		button.focus_neighbor_left = button.get_path_to(order[maxi(n - 1, 0)])
+		button.focus_neighbor_right = button.get_path_to(order[mini(n + 1, order.size() - 1)])
 		button.focus_neighbor_top = button.get_path_to(button)
-		button.focus_neighbor_bottom = button.get_path_to(_cancel)
-	_cancel.focus_neighbor_top = _cancel.get_path_to(_buttons[1])
-	for side in ["focus_neighbor_bottom", "focus_neighbor_left", "focus_neighbor_right"]:
-		_cancel.set(side, _cancel.get_path_to(_cancel))
+		button.focus_neighbor_bottom = button.get_path_to(button)
 
 
 ## Shows a new question and focuses the first answer.

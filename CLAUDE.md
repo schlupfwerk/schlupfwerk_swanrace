@@ -49,7 +49,10 @@ No celular (ADR 0017): ◀ ▶ na mão esquerda; PULAR (maior), TURBO, FREAR e B
 direita; menu (II, dois toques) ao lado do minimapa (`scripts/ui/touch_controls.gd`).
 **Sem botão de acelerar:** no toque o cisne acelera sozinho e FREAR só segura enquanto
 apertado. Os botões só aparecem quando o toque é a última entrada usada. Menus ficam
-1,5× maiores no celular e o botão Voltar do Android volta no jogo. Inclinação do celular
+1,5× maiores no celular (sobram ~1040×480 pontos: confira o layout com `Settings.pretend_mobile`
+numa janela 2340×1080 ou 1170×540) e o botão Voltar do Android volta no jogo. Todo painel de menu
+tem um **X** no canto (`CloseButton`), que faz o mesmo que Voltar. No celular as linhas de opção
+(`OptionRow`) só mudam pelas setas ‹ ›, maiores: tocar e arrastar na linha rola a lista. Inclinação do celular
 fica para depois. As funções por terreno (plano antigo):
 
 | Terreno | Acelerar | Frear | Pular |
@@ -110,7 +113,8 @@ prioridade.
   - **Até 10 personagens** salvos no aparelho (`Profile.characters`, `Profile.selected`), cada um
     personalizado à parte; "+ Novo" cria um com visual sorteado, "Apagar" remove (sempre fica 1).
     Tudo salva na hora.
-  - Editor (`CharacterEditor`): todas as opções visíveis sem rolar (duas colunas).
+  - Editor (`CharacterEditor`): duas colunas; no PC cabe quase tudo, no celular a lista rola
+    (painel mais largo, cisne menor e à direita).
   - No vestiário a **câmera vai até a parte editada** (rosto, pescoço, corpo, costas, pés)
     e vira o cisne para mostrá-la.
   - No vestiário o cisne gira sozinho até o jogador girar (Q/E, LB/RB, analógico direito

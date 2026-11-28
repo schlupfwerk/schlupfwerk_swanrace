@@ -39,6 +39,13 @@ const DEFAULT_ITEM_COLOR := Color("e8413c")
 const ZOOM := {"head": 0.7, "neck": 0.9, "body": 1.4, "back": 1.5, "feet": 1.0}
 const FULL_CAMERA := Vector3(0.2, 1.6, 5.4)
 const FULL_LOOK := Vector3(0.2, 1.3, 0)
+## On phones the panel is wider (bigger rows for fingers), so the camera steps
+## back and aims further left: the swan shows smaller, further right.
+const PHONE_CAMERA := Vector3(-3.0, 1.7, 7.2)
+const PHONE_LOOK := Vector3(-3.0, 1.3, 0)
+## How much of the screen width the panel takes (PC, phone).
+const PANEL_WIDTH := 0.62
+const PHONE_PANEL_WIDTH := 0.72
 ## Swan in the middle of the screen (character selector).
 const CENTER_CAMERA := Vector3(2.2, 1.5, 5.0)
 const CENTER_LOOK := Vector3(2.2, 1.1, 0)
@@ -204,13 +211,13 @@ func _build_menu() -> void:
 	layer.add_child(root)
 	_menu_root = root
 
-	# The whole left side: every option at once, no scrolling.
+	# The left side: every option, scrolling when they do not fit (phones).
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	panel.offset_left = 16
 	panel.offset_top = TOP_MARGIN
 	panel.offset_bottom = -16
-	panel.anchor_right = 0.62
+	panel.anchor_right = PHONE_PANEL_WIDTH if Settings.is_mobile() else PANEL_WIDTH
 	panel.offset_right = 0
 	root.add_child(panel)
 	_panel = panel
@@ -280,7 +287,7 @@ func _build_menu() -> void:
 	scroll.follow_focus = true
 	column.add_child(scroll)
 	columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(columns)
+	scroll.add_child(UiTheme.scroll_gap(columns))
 	var left := VBoxContainer.new()
 	var right := VBoxContainer.new()
 	for side: VBoxContainer in [left, right]:
@@ -459,11 +466,14 @@ func _zone_yaw() -> float:
 ## Glide the camera to the part being edited (or the whole swan). With the
 ## panel open the swan stands on the right; without it, in the middle.
 func _move_camera(delta: float) -> void:
-	var target := FULL_CAMERA if _editing else CENTER_CAMERA
-	var look := FULL_LOOK if _editing else CENTER_LOOK
+	var phone := Settings.is_mobile()
+	var target := (PHONE_CAMERA if phone else FULL_CAMERA) if _editing else CENTER_CAMERA
+	var look := (PHONE_LOOK if phone else FULL_LOOK) if _editing else CENTER_LOOK
 	if _zone != "full":
 		var distance: float = ZOOM.get(_zone, 1.0)
-		look = to_local(_model.anchor(_zone)) + Vector3(-1.0 * distance, 0.0, 0.0)
+		# Aim left of the part so it shows right of the panel (wider on phones).
+		var shift := 1.5 if phone else 1.0
+		look = to_local(_model.anchor(_zone)) + Vector3(-shift * distance, 0.0, 0.0)
 		target = look + Vector3(0.0, 0.25 * distance, 2.0 * distance)
 	var blend := 1.0 - exp(-5.0 * delta)
 	_camera.position = _camera.position.lerp(target, blend)
