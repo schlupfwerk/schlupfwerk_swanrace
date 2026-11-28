@@ -174,11 +174,13 @@ prioridade.
   do conteúdo leva às abas, ←/→ troca (uma vez por toque), ↓ entra. Também Tab/PgUp ou clique.
   **Gatilhos não trocam de aba** (disparavam várias vezes). Abre na aba Correr. Música suave.
 - **Fundo:** uma **corrida simulada** (`DemoRace`) com cisnes sorteados (bots), vista de cima por uma
-  **câmera de drone**, sem sons de passos, num **mapa sorteado** que troca a cada **15 s**
+  **câmera de drone**, sem sons de passos, num **mapa sorteado** que troca a cada **20 s**
   (`DemoRace.MAP_TIME`) por outro sorteado (nunca o mesmo duas vezes seguidas), largando de um ponto
   qualquer do mapa. Montar o cenário de um mapa leva de 0,1 a 4 s, então o próximo é montado numa
-  thread (`Background.run`) enquanto o atual aparece; a troca só encaixa o pronto (~0,1-0,3 s). Até
-  o primeiro ficar pronto, aparece só o céu. Cada mapa traz o próprio céu e sol; o editor de
+  thread (`Background.run`) enquanto o atual aparece; depois ele entra na cena escondido e pausado,
+  aos poucos (poucos nós e um cisne por quadro), e a troca só o mostra, sem congelar a tela. Até o
+  primeiro ficar pronto, aparece só o céu. O nome do mapa aparece no canto inferior direito (só na
+  aba Correr). O drone mira na altura real do terreno. Cada mapa traz o próprio céu e sol; o editor de
   personagens usa o céu de dia na própria câmera.
 - **Correr:** voltas, corredores (1 a 12) e dificuldade, e o botão **CORRER** (A/Cruz, Enter ou
   Start). Ele abre o **seletor de personagem**: "Correr assim" começa a corrida; "Personalizar" vai
@@ -523,7 +525,7 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
 ## Versionamento
 - **Formato:** `1.0.0-build00142` = versão base + número do build. Na tela: `v1.0.0-build00142`
   (até a 0.0.9 era `Alpha 0.0.9-build…`).
-- **Versão base** em `project.godot` (`application/config/version`). Estamos na **1.0.1**
+- **Versão base** em `project.godot` (`application/config/version`). Estamos na **1.0.2**
   (2026-11-28; a 1.0.0, de 2026-11-26, foi a primeira sem "alpha"; ainda testando as primeiras versões);
   só o dono do projeto decide quando ela sobe.
 - **Número do build automático** = quantidade de commits do git (`git rev-list --count HEAD`).

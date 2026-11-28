@@ -3,6 +3,23 @@
 All notable changes to Swan Race. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.2] - not yet tagged
+
+### Added
+
+- The home screen shows the name of the map running behind the menu.
+
+### Changed
+
+- The map behind the home menu now changes every 20 s (it was 15 s).
+
+### Fixed
+
+- The drone behind the home menu no longer gets buried in the scenery on hilly maps, such as the
+  Andes and the Great Wall of China, where the racers could not be seen. (#40)
+- The screen no longer freezes for up to 0.8 s when the map behind the menu changes: the next map
+  is put together a few pieces per frame while the current one shows.
+
 ## [1.0.1] - 2026-11-28
 
 ### Added
@@ -37,4 +54,5 @@ All notable changes to Swan Race. The format follows
 - Deploy share organised as one folder per platform and per build. (#30)
 - The build mounts the deploy share again when its session has gone stale. (#36)
 
+[1.0.2]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.1...main
 [1.0.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.0...v1.0.1
