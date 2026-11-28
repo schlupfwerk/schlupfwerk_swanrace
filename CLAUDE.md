@@ -27,8 +27,8 @@ Inspiração de formato: corridas no estilo Chocobo Racing, mas com identidade p
 - **Plataformas:** Android, iOS e, no Steam, Windows, Linux/SteamOS (Steam Deck,
   build nativo, mirando "Steam Deck Verified") e macOS. Todas saem do mesmo projeto,
   só muda o preset de exportação. Não há versão para navegador. O foco continua sendo
-  o celular. **Foco atual: Android, Windows e Linux.** iOS e macOS ficam para
-  quando houver um Mac; não gaste esforço neles por enquanto.
+  o celular. **Foco atual: Android, Windows e Linux.** Já há um Mac (o Mac mini de build), mas iOS e
+  macOS só andam quando a conta de organização na Apple for aprovada.
 - **Offline primeiro:** o jogo inteiro funciona sem internet, contra bots.
 - **Sem anúncios e sem coleta de dados.** Placares e conquistas (Game Center,
   Google Play Games e Steam) e o multiplayer são **opcionais** e vêm depois.
@@ -503,7 +503,7 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
     (`android_foreground_432.png`, `android_background_432.png`, `android_monochrome_432.png`),
     nos dois presets de Android (`launcher_icons/*`). O desenho da frente fica dentro da zona
     segura de 66%, para nenhuma máscara cortar o cisne.
-  - iOS: ainda não há preset; ao criar, use `icon_1024.png` (a Godot gera os outros tamanhos).
+  - iOS: o preset "iOS" usa o ícone do projeto, `icon_1024.png` (a Godot gera os outros tamanhos).
 - **Identificador:** `com.schlupfwerk.swanrace` no Android (`package/unique_name`), no Firebase e
   como Bundle ID no iOS. Formato de domínio invertido; **nunca muda** depois de publicado na loja
   (o nome exibido, "Swan Race", pode mudar).
@@ -511,8 +511,8 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
 ## Versionamento
 - **Formato:** `1.0.0-build00142` = versão base + número do build. Na tela: `v1.0.0-build00142`
   (até a 0.0.9 era `Alpha 0.0.9-build…`).
-- **Versão base** em `project.godot` (`application/config/version`). Estamos na **1.0.0** (primeira
-  versão sem "alpha", 2026-11-26; ainda testando as primeiras versões);
+- **Versão base** em `project.godot` (`application/config/version`). Estamos na **1.0.1**
+  (2026-11-28; a 1.0.0, de 2026-11-26, foi a primeira sem "alpha"; ainda testando as primeiras versões);
   só o dono do projeto decide quando ela sobe.
 - **Número do build automático** = quantidade de commits do git (`git rev-list --count HEAD`).
   Nunca edite à mão. O plugin `addons/build_info` grava `build_info.cfg` dentro de cada
@@ -549,6 +549,18 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   `v*` (alpha/beta viram pré-lançamento) e anexa o zip ao release; o LEIA-ME fica em
   `dist/windows/LEIA-ME.txt` (`{VERSION}` vem da tag). A assinatura entra como um passo entre o
   export e o zip.
+- **Build de cada commit na main** (`.github/workflows/build-main.yml`): roda num runner
+  self-hosted, o **Mac mini de build** da rede de casa (label `swanrace-build`), e gera Windows
+  x64 e x86 (zip com licenças e LEIA-ME), Linux x64 (tar.gz), APK e AAB assinados. Tudo vai para a
+  pasta compartilhada `artefatos/<versão>-build<N>/` (SMB em 192.168.15.34, com `SHA256SUMS.txt`);
+  no fim o workspace é apagado (só fica o cache do Gradle). Os caminhos da máquina vêm do `.env`
+  do runner; a senha do keystore fica no Keychain (`swanrace-android-keystore`), o keystore fora
+  do repositório. **Nunca** adicione gatilho `pull_request` nesse workflow: o repositório é
+  público e o runner tem as chaves.
+- **Presets de PC:** "Windows Desktop" (x86_64), "Windows Desktop x86_32" e "Linux" (x86_64,
+  para Steam/Steam Deck). **iOS:** preset "iOS" (bundle `com.schlupfwerk.swanrace`, iOS 15.0+,
+  só exporta o projeto do Xcode); falta o Team ID, o certificado e o profile da organização na
+  Apple, e o número do build do iOS no plugin `build_info`.
 - **Assinatura do .exe:** ainda sem assinatura (o Windows mostra o SmartScreen). Plano: SignPath
   Foundation (grátis para código aberto; pede build automatizado no repositório e um release já
   publicado). O Azure Artifact Signing não atende empresas do Brasil.
