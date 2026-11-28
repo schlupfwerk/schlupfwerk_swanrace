@@ -14,6 +14,12 @@ const SITE := "https://schlupfwerk.com"
 const LOGO := preload("res://assets/brand/schlupfwerk_logo.svg")
 ## The character stage floats far above the island, out of the demo's sight.
 const EDITOR_SPOT := Vector3(0, 400, 0)
+## Room for a tab's panel: below the tab bar and above the footer (hints,
+## version), so a panel never covers the tabs.
+const PANEL_TOP := 72
+const PANEL_BOTTOM := 40
+## The smallest font the about texts shrink to, to fit a phone screen.
+const ABOUT_MIN_FONT := 12
 
 var _demo := DemoRace.new()
 var _editor := CharacterEditor.new()
@@ -28,7 +34,16 @@ var _selector_row: OptionRow
 var _go_button := Button.new()
 var _customize_button: Button
 var _settings: SettingsMenu
+## The about tab: the area under the tabs, its panel, the header (logo and X)
+## and the scrolling texts.
+var _about_area: CenterContainer
 var _about_panel: PanelContainer
+var _about_header: HBoxContainer
+var _about_scroll: ScrollContainer
+var _about_column: VBoxContainer
+var _about_actions: VBoxContainer
+## The about texts and their normal font sizes: label -> size.
+var _about_texts := {}
 var _site_button := Button.new()
 var _gate := ParentalGate.new()
 var _hint := Label.new()
@@ -40,7 +55,7 @@ static var _music_rendering := false
 
 func _ready() -> void:
 	Settings.apply_menu_scale(true)
-	Scenery.add_environment(self)
+	# Sky and sun come with the demo's map (each map has its own).
 	add_child(_demo)
 	_editor.position = EDITOR_SPOT
 	add_child(_editor)
@@ -50,7 +65,7 @@ func _ready() -> void:
 	add_child(_music)
 	if _music_stream == null and not _music_rendering:
 		_music_rendering = true
-		WorkerThreadPool.add_task(func() -> void: _music_stream = SoftMusic.load_or_render())
+		Background.run(func() -> void: _music_stream = SoftMusic.load_or_render())
 	_select_tab.call_deferred(Tab.RACE)
 
 
@@ -101,7 +116,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_selector()
 	elif _gate.visible:
 		_gate.cancel()
-	elif _tab == Tab.CHARACTERS:
+	elif _tab == Tab.CHARACTERS or _tab == Tab.ABOUT:
 		_select_tab(Tab.RACE)
 	else:
 		return
@@ -261,11 +276,7 @@ func _build_selector() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 10)
 	_selector.add_child(column)
-	var title := Label.new()
-	title.text = tr("CHOOSE_CHARACTER")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 26)
-	column.add_child(title)
+	column.add_child(_title_with_close(tr("CHOOSE_CHARACTER"), _close_selector))
 	_selector_row = OptionRow.new().setup(tr("CHARACTER"), CharacterEditor.character_names(),
 			Profile.selected)
 	_selector_row.value_changed.connect(func(i: int) -> void:
@@ -307,24 +318,51 @@ func _build_selector() -> void:
 ## About tab: who makes the game (texts from the studio site) and a button that
 ## opens the studio site in the browser. No payment or donation button in the
 ## game: store rules restrict them (the site has its own coffee page).
+## The panel stays between the tab bar and the footer. On a phone (menus drawn
+## 1.5x) the texts get smaller until they fit with no scrolling (they only
+## scroll if even the smallest size does not fit); the logo, the X and the site
+## button (or the parental gate) stay in sight.
 func _build_about() -> void:
+	_about_area = CenterContainer.new()
+	_about_area.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_about_area.offset_top = PANEL_TOP
+	_about_area.offset_bottom = -PANEL_BOTTOM
+	_about_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_about_area.visible = false
+	_root.add_child(_about_area)
 	_about_panel = PanelContainer.new()
-	_about_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_about_panel.custom_minimum_size = Vector2(760, 0)
-	_about_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_about_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_about_panel.offset_top = 30
-	_about_panel.visible = false
-	_root.add_child(_about_panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
-	_about_panel.add_child(column)
+	_about_area.add_child(_about_panel)
+	var frame := VBoxContainer.new()
+	frame.add_theme_constant_override("separation", 10)
+	_about_panel.add_child(frame)
+
+	# The logo in the middle, the X on the right (an empty twin on the left
+	# keeps the logo centered).
+	_about_header = HBoxContainer.new()
+	frame.add_child(_about_header)
+	var twin := Control.new()
+	twin.custom_minimum_size.x = CloseButton.SIZE
+	_about_header.add_child(twin)
 	var logo := TextureRect.new()
 	logo.texture = LOGO
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = Vector2(0, 80)
-	column.add_child(logo)
+	logo.custom_minimum_size = Vector2(0, 56 if Settings.is_mobile() else 80)
+	logo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_about_header.add_child(logo)
+	var close := CloseButton.new()
+	close.pressed.connect(_select_tab.bind(Tab.RACE))
+	_about_header.add_child(close)
+
+	_about_scroll = ScrollContainer.new()
+	_about_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	frame.add_child(_about_scroll)
+	_about_column = VBoxContainer.new()
+	_about_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_about_column.mouse_filter = Control.MOUSE_FILTER_PASS
+	_about_column.add_theme_constant_override("separation", 14)
+	_about_scroll.add_child(UiTheme.scroll_gap(_about_column))
+	var column := _about_column
 	for entry in [["ABOUT_TAGLINE", 22, Color("ffb020")], ["ABOUT_STUDIO", 18, Color.WHITE],
 			["ABOUT_NAME", 18, Color.WHITE]]:
 		var label := Label.new()
@@ -334,10 +372,14 @@ func _build_about() -> void:
 		label.add_theme_font_size_override("font_size", entry[1])
 		label.add_theme_color_override("font_color", entry[2])
 		column.add_child(label)
+		_about_texts[label] = entry[1]
+	# Under the texts, outside the scroll: the site button, or the gate.
+	_about_actions = VBoxContainer.new()
+	frame.add_child(_about_actions)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
-	column.add_child(buttons)
+	_about_actions.add_child(buttons)
 	var language := Settings.current_language()
 	_site_button.text = tr("ABOUT_SITE")
 	_site_button.custom_minimum_size = Vector2(300, 56)
@@ -347,7 +389,7 @@ func _build_about() -> void:
 		buttons.visible = false
 		_gate.open())
 	buttons.add_child(_site_button)
-	column.add_child(_gate)
+	_about_actions.add_child(_gate)
 	_gate.passed.connect(func() -> void:
 		OS.shell_open("%s/%s" % [SITE, language])
 		buttons.visible = true
@@ -358,6 +400,75 @@ func _build_about() -> void:
 	_site_button.focus_neighbor_top = _site_button.get_path_to(_tab_buttons[Tab.ABOUT])
 	for side in ["focus_neighbor_bottom", "focus_neighbor_left", "focus_neighbor_right"]:
 		_site_button.set(side, _site_button.get_path_to(_site_button))
+
+	_about_area.resized.connect(_fit_about)
+	# The gate is taller than the site button: fit again when either shows.
+	_about_actions.minimum_size_changed.connect(_fit_about)
+
+
+## Sizes the about panel to the room under the tabs: as wide as it fits (up to
+## 760), and the texts at their normal size if they fit, or smaller (down to
+## ABOUT_MIN_FONT) until they do. Only if even that is too tall they scroll.
+## Measures with the font itself (not the layout) and only touches what
+## changed, so it never feeds back into another layout pass.
+func _fit_about() -> void:
+	var room := _about_area.size
+	if room.y <= 1.0:
+		return
+	var margins := _about_panel.get_theme_stylebox("panel").get_minimum_size()
+	var width := minf(760.0, room.x - 40.0)
+	if _about_panel.custom_minimum_size.x != width:
+		_about_panel.custom_minimum_size.x = width
+	var spare := maxf(room.y - margins.y - _about_header.get_combined_minimum_size().y
+			- _about_actions.get_combined_minimum_size().y - 20.0, 0.0)
+	# Where the texts wrap: the panel's inside, less the scroll bar gap.
+	var wrap := width - margins.x - UiTheme.SCROLL_GAP
+	var shrink := 0
+	while _about_texts_height(shrink, wrap) > spare and _can_shrink(shrink):
+		shrink += 1
+	for label: Label in _about_texts:
+		var font_size := maxi(_about_texts[label] - shrink, ABOUT_MIN_FONT)
+		if label.get_theme_font_size("font_size") != font_size:
+			label.add_theme_font_size_override("font_size", font_size)
+	var height := minf(_about_texts_height(shrink, wrap), spare)
+	if absf(_about_scroll.custom_minimum_size.y - height) > 0.5:
+		_about_scroll.custom_minimum_size.y = height
+
+
+## Height of the about texts, `shrink` points smaller, wrapped at `wrap`.
+func _about_texts_height(shrink: int, wrap: float) -> float:
+	var height := 0.0
+	for label: Label in _about_texts:
+		var font := label.get_theme_font("font")
+		var font_size := maxi(_about_texts[label] - shrink, ABOUT_MIN_FONT)
+		var text_height := font.get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_CENTER,
+				wrap, font_size, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND).y
+		# A Label also puts its line spacing between the lines.
+		var lines := maxi(roundi(text_height / font.get_height(font_size)), 1)
+		height += text_height + label.get_theme_constant("line_spacing") * lines
+	return height + _about_column.get_theme_constant("separation") * (_about_texts.size() - 1) + 4.0
+
+
+func _can_shrink(shrink: int) -> bool:
+	return _about_texts.values().any(func(base: int) -> bool: return base - shrink > ABOUT_MIN_FONT)
+
+
+## A panel title, centered, with the X that closes the panel on its right.
+static func _title_with_close(text: String, on_close: Callable) -> HBoxContainer:
+	var header := HBoxContainer.new()
+	var twin := Control.new()
+	twin.custom_minimum_size.x = CloseButton.SIZE
+	header.add_child(twin)
+	var title := Label.new()
+	title.text = text
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 26)
+	header.add_child(title)
+	var close := CloseButton.new()
+	close.pressed.connect(on_close)
+	header.add_child(close)
+	return header
 
 
 ## Opens a tab. `stay_on_bar` keeps the focus on the tab bar (arrows).
@@ -374,7 +485,7 @@ func _select_tab(tab: int, stay_on_bar := false) -> void:
 	for n in _tab_buttons.size():
 		_tab_buttons[n].set_pressed_no_signal(n == tab)
 	_race_panel.visible = tab == Tab.RACE
-	_about_panel.visible = tab == Tab.ABOUT
+	_about_area.visible = tab == Tab.ABOUT
 	_editor.set_editing(tab == Tab.CHARACTERS)
 	_hint.visible = tab != Tab.CHARACTERS
 	match tab:
@@ -388,6 +499,7 @@ func _select_tab(tab: int, stay_on_bar := false) -> void:
 				_open_settings()
 		Tab.ABOUT:
 			_demo.make_current()
+			_fit_about.call_deferred()
 	if stay_on_bar:
 		_tab_buttons[tab].grab_focus.call_deferred()
 	else:

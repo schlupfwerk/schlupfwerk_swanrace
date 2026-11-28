@@ -108,12 +108,12 @@ func _ready() -> void:
 	if not _map_music.has(_map_id) and not _map_music_rendering.has(_map_id):
 		_map_music_rendering[_map_id] = true
 		var id := _map_id
-		WorkerThreadPool.add_task(func() -> void:
+		Background.run(func() -> void:
 			var stream := _render_music(id)
 			(func() -> void: _map_music[id] = stream).call_deferred())
 	if _podium_stream == null and not _music_rendering:
 		_music_rendering = true
-		WorkerThreadPool.add_task(func() -> void:
+		Background.run(func() -> void:
 			var stream := VictoryMusic.load_or_render()
 			(func() -> void: _podium_stream = stream).call_deferred())
 

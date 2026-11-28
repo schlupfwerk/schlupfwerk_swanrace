@@ -4,6 +4,8 @@ extends RefCounted
 ## because everything must be usable with a controller and no mouse.
 
 const FOCUS_COLOR := Color("ffd23f")
+## Gap between a scrolling list and its scroll bar (scroll_gap).
+const SCROLL_GAP := 22
 
 
 static func make() -> Theme:
@@ -51,6 +53,17 @@ static func make() -> Theme:
 	theme.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.85))
 	theme.set_constant("outline_size", "Label", 6)
 	return theme
+
+
+## Wraps the content of a ScrollContainer with a gap on the right, so the
+## scroll bar never touches the rows (values, arrows) next to it.
+static func scroll_gap(content: Control) -> MarginContainer:
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	margin.mouse_filter = Control.MOUSE_FILTER_PASS
+	margin.add_theme_constant_override("margin_right", SCROLL_GAP)
+	margin.add_child(content)
+	return margin
 
 
 static func _box(color: Color) -> StyleBoxFlat:

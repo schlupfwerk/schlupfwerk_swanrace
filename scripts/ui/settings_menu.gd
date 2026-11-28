@@ -69,10 +69,17 @@ func _build() -> void:
 	column.add_theme_constant_override("separation", 10)
 	panel.add_child(column)
 
+	# Title, and the X that closes the menu (the same as Back: cancel).
+	var header := HBoxContainer.new()
+	column.add_child(header)
 	var title := Label.new()
 	title.text = tr("SETTINGS")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 32)
-	column.add_child(title)
+	header.add_child(title)
+	var close := CloseButton.new()
+	close.pressed.connect(_cancel)
+	header.add_child(close)
 
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 10)
@@ -95,7 +102,7 @@ func _build() -> void:
 		var list := VBoxContainer.new()
 		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		list.add_theme_constant_override("separation", 6)
-		scroll.add_child(list)
+		scroll.add_child(UiTheme.scroll_gap(list))
 		builder.call(list)
 		column.add_child(scroll)
 		_pages.append(scroll)

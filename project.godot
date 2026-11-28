@@ -23,6 +23,7 @@ config/quit_on_go_back=false
 Settings="*res://scripts/save/settings.gd"
 Profile="*res://scripts/save/profile.gd"
 InputGlyphs="*res://scripts/ui/input_glyphs.gd"
+Background="*res://scripts/core/background.gd"
 
 [debug]
 
