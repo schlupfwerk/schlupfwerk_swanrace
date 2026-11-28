@@ -574,7 +574,5 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   para Steam/Steam Deck). **iOS:** preset "iOS" (bundle `com.schlupfwerk.swanrace`, iOS 15.0+,
   só exporta o projeto do Xcode); falta o Team ID, o certificado e o profile da organização na
   Apple, e o número do build do iOS no plugin `build_info`.
-- **Assinatura do .exe:** ainda sem assinatura (o Windows mostra o SmartScreen). Plano: SignPath
-  Foundation (grátis para código aberto; pede build automatizado no repositório e um release já
-  publicado). O Azure Artifact Signing não atende empresas do Brasil.
+- **Assinatura do .exe:** ainda sem assinatura (o Windows mostra o SmartScreen).
 - Não invente datas, números ou parcerias em textos do jogo ou da loja.
