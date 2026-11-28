@@ -1,5 +1,6 @@
 # Builds every platform on each push to main, on the self-hosted Mac mini build
-# machine, and drops the artifacts in the shared deploy folder of the home LAN.
+# machine, and drops the artifacts in the shared deploy folder of the home LAN,
+# one folder per platform and one subfolder per build (artefatos/<platform>/<version>-build<N>/).
 # Then it removes everything the build left on the machine.
 #
 # Runs only on push to main (and by hand from the Actions tab). Never add
@@ -96,31 +97,40 @@ jobs:
 
       - name: Package and copy to the deploy share
         run: |
-          out="builds/pkg/${VERSION}"
-          mkdir -p "$out"
+          # One folder per platform, one subfolder per build, so the history stays:
+          #   artefatos/windows/1.0.1-build00089/SwanRace-1.0.1-build00089-windows-x64.zip
+          #   artefatos/linux/..., artefatos/android/..., artefatos/ios/ (when iOS is signed)
+          pkg=builds/pkg
+          mkdir -p "$pkg/windows" "$pkg/linux" "$pkg/android"
           licenses="LICENSE LICENSE-EXCEPTION.md ASSETS_LICENSE.md TRADEMARKS.md"
           built_on=$(TZ=America/Sao_Paulo date +%d/%m/%Y)
-          readme() {
-            sed -e "s/{VERSION}/${VERSION%-build*}/g" -e "s/{BUILD}/${VERSION##*-build}/g" \
-              -e "s|{DATE}|${built_on}|g" dist/windows/LEIA-ME.txt > "$1/LEIA-ME.txt"
-          }
           for arch in x64 x86; do
             dir=builds/windows; [ "$arch" = x86 ] && dir=builds/windows_x86_32
-            cp $licenses "$dir/"; readme "$dir"
-            (cd "$dir" && zip -q -9 -r "$OLDPWD/$out/SwanRace-${VERSION}-windows-${arch}.zip" .)
+            cp $licenses "$dir/"
+            sed -e "s/{VERSION}/${VERSION%-build*}/g" -e "s/{BUILD}/${VERSION##*-build}/g" \
+              -e "s|{DATE}|${built_on}|g" dist/windows/LEIA-ME.txt > "$dir/LEIA-ME.txt"
+            (cd "$dir" && zip -q -9 -r "$OLDPWD/$pkg/windows/SwanRace-${VERSION}-windows-${arch}.zip" .)
           done
           cp $licenses builds/linux/
-          tar -czf "$out/SwanRace-${VERSION}-linux-x64.tar.gz" -C builds/linux .
-          cp builds/android/SwanRace.apk "$out/SwanRace-${VERSION}.apk"
-          cp builds/android/swan_race.aab "$out/SwanRace-${VERSION}.aab"
-          printf "Swan Race %s\nCommit: %s\nBuilt: %s\n" "$VERSION" "$GITHUB_SHA" "$(date '+%Y-%m-%d %H:%M %Z')" > "$out/BUILD.txt"
-          (cd "$out" && shasum -a 256 SwanRace-* > SHA256SUMS.txt)
-          # Copy to a temporary name first so a half-copied folder never looks finished.
-          rm -rf "$ARTIFACTS_DIR/.${VERSION}.partial"
-          cp -R "$out" "$ARTIFACTS_DIR/.${VERSION}.partial"
-          rm -rf "$ARTIFACTS_DIR/${VERSION}"
-          mv "$ARTIFACTS_DIR/.${VERSION}.partial" "$ARTIFACTS_DIR/${VERSION}"
-          ls -la "$ARTIFACTS_DIR/${VERSION}"
+          tar -czf "$pkg/linux/SwanRace-${VERSION}-linux-x64.tar.gz" -C builds/linux .
+          cp builds/android/SwanRace.apk "$pkg/android/SwanRace-${VERSION}.apk"
+          cp builds/android/swan_race.aab "$pkg/android/SwanRace-${VERSION}.aab"
+
+          info=$(printf "Swan Race %s\nCommit: %s\nBuilt: %s\n" "$VERSION" "$GITHUB_SHA" "$(date '+%Y-%m-%d %H:%M %Z')")
+          mkdir -p "$ARTIFACTS_DIR/ios"
+          for platform in windows linux android; do
+            src="$pkg/$platform"
+            echo "$info" > "$src/BUILD.txt"
+            (cd "$src" && shasum -a 256 SwanRace-* > SHA256SUMS.txt)
+            dest="$ARTIFACTS_DIR/$platform/${VERSION}"
+            # Copy under a temporary name first so a half-copied build never looks finished.
+            mkdir -p "$ARTIFACTS_DIR/$platform"
+            rm -rf "$dest.partial"
+            cp -R "$src" "$dest.partial"
+            rm -rf "$dest"
+            mv "$dest.partial" "$dest"
+            ls -la "$dest"
+          done
 
       - name: Clean the build machine
         if: always()
