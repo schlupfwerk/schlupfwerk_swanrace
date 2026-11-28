@@ -47,6 +47,8 @@ var _about_texts := {}
 var _site_button := Button.new()
 var _gate := ParentalGate.new()
 var _hint := Label.new()
+## The name of the demo's map, in the free corner over the version.
+var _map_label := Label.new()
 var _music := AudioStreamPlayer.new()
 
 static var _music_stream: AudioStreamWAV
@@ -172,6 +174,7 @@ func _build_ui() -> void:
 	version.modulate = Color(1, 1, 1, 0.75)
 	_root.add_child(version)
 	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	_build_map_label()
 	InputGlyphs.changed.connect(_update_hint)
 	_update_hint()
 
@@ -181,6 +184,24 @@ func _build_ui() -> void:
 	# Up from the top of a tab goes back to the tab bar.
 	_editor.set_tab_button(_tab_buttons[Tab.CHARACTERS])
 	_first_race_row.focus_neighbor_top = _first_race_row.get_path_to(_tab_buttons[Tab.RACE])
+
+
+## Bottom right, just above the version: which map the demo is showing. It
+## grows to the left and up, so long names stay on screen.
+func _build_map_label() -> void:
+	_map_label.add_theme_font_size_override("font_size", 20)
+	_map_label.add_theme_color_override("font_outline_color", Color("1d1d24"))
+	_map_label.add_theme_constant_override("outline_size", 6)
+	_map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_map_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_map_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_map_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_map_label.offset_right = -16
+	_map_label.offset_left = -16
+	_map_label.offset_bottom = -40
+	_map_label.offset_top = -40
+	_root.add_child(_map_label)
+	_demo.map_changed.connect(func(key: String) -> void: _map_label.text = tr(key))
 
 
 ## Race tab: the options for the next race and the big RACE button.
@@ -488,6 +509,8 @@ func _select_tab(tab: int, stay_on_bar := false) -> void:
 	_about_area.visible = tab == Tab.ABOUT
 	_editor.set_editing(tab == Tab.CHARACTERS)
 	_hint.visible = tab != Tab.CHARACTERS
+	# Only on the race tab: the other panels can reach that corner on a phone.
+	_map_label.visible = tab == Tab.RACE
 	match tab:
 		Tab.CHARACTERS:
 			_editor.make_current()
@@ -522,6 +545,7 @@ func _open_settings() -> void:
 func _open_selector() -> void:
 	_selector_row.set_options(CharacterEditor.character_names(), Profile.selected)
 	_race_panel.visible = false
+	_map_label.visible = false
 	_selector.visible = true
 	_editor.set_editing(false)
 	_editor.make_current()
