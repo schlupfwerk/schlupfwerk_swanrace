@@ -3,7 +3,7 @@
 All notable changes to Swan Race. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [1.0.2] - not yet tagged
+## [1.0.2] - 2026-11-28
 
 ### Added
 
@@ -54,5 +54,5 @@ All notable changes to Swan Race. The format follows
 - Deploy share organised as one folder per platform and per build. (#30)
 - The build mounts the deploy share again when its session has gone stale. (#36)
 
-[1.0.2]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.1...main
+[1.0.2]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.0...v1.0.1
