@@ -55,12 +55,6 @@ and big changes.
 free, no installation. Unzip it and open `SwanRace.exe`. Windows may show "Windows protected
 your PC" (SmartScreen): click **More info**, then **Run anyway**. Android, iOS and Steam: coming soon.
 
-### Code signing
-
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by
-[SignPath Foundation](https://signpath.org). Signing starts once the project is approved;
-until then the Windows builds are not signed.
-
 ## Building
 
 Clone with [Git LFS](https://git-lfs.com) installed (`git lfs install` once),

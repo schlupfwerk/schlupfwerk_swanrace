@@ -2,7 +2,7 @@
 # Builds the Windows version of the game from tagged source and attaches
 # it to the GitHub release. Runs on every version tag (v0.0.6-alpha, v1.0.0...)
 # or manually from the Actions tab (then the zip is only kept as an artifact).
-# Code signing (SignPath Foundation) will be added between export and package.
+# Code signing will be added between export and package.
 
 name: Release (Windows)
 
