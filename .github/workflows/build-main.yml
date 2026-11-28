@@ -56,8 +56,14 @@ jobs:
           "$GODOT_BIN" --version | grep -q "^${GODOT_VERSION}.stable" \
             || { echo "::error::Godot ${GODOT_VERSION} expected at $GODOT_BIN"; exit 1; }
           test -f "$SWANRACE_KEYSTORE" || { echo "::error::Keystore not found: $SWANRACE_KEYSTORE"; exit 1; }
-          # Mount the deploy share if a reboot dropped it (password in the Keychain).
-          if [ ! -d "$ARTIFACTS_DIR/.." ] || ! mount | grep -q " on $(dirname "$ARTIFACTS_DIR") "; then
+          # Make sure the deploy share answers: mount it if a reboot dropped it, and
+          # mount it again if Windows dropped the session (still listed as mounted,
+          # but every access fails with "Authentication error"). Password in the Keychain.
+          share=$(dirname "$ARTIFACTS_DIR")
+          if ! ls "$share" > /dev/null 2>&1; then
+            if mount | grep -q " on $share "; then
+              diskutil unmount force "$share"
+            fi
             osascript -e "mount volume \"$SHARE_URL\""
           fi
           mkdir -p "$ARTIFACTS_DIR"
