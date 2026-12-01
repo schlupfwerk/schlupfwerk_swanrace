@@ -25,6 +25,10 @@ const BEAK_COLOR := Color("ff9a1f")
 const OUTLINE_WIDTH := 0.008
 ## Outfits whose sleeves cover the wings.
 const SLEEVED := ["jacket", "winter_jacket", "hoodie"]
+## The pets in the bags (Meshy models with their textures, ADR 0025).
+const PUPPY_MODEL := "res://assets/models/animals/puppy_head.glb"
+const KITTEN_MODEL := "res://assets/models/animals/kitten_head.glb"
+const PET_HEIGHT := 0.5
 const DARK := Color("151518")
 const WOOD := Color("8a6440")
 ## Eye shape per expression: eye height, pupil size.
@@ -876,8 +880,8 @@ func _build_back_items() -> void:
 			Vector3(-0.35, 0, 0)))
 	# Bags with a pet: the bag on the back, the head popping out of the top and
 	# looking back (at the camera and the swans behind).
-	_pet_bag("dog_bag", Color("c58a4a"), false)
-	_pet_bag("cat_bag", Color("9a9aa2"), true)
+	_pet_bag("dog_bag", PUPPY_MODEL)
+	_pet_bag("cat_bag", KITTEN_MODEL)
 	# Ostrich egg carried on the back in a sling.
 	var sling := _item("ostrich_egg")
 	_wear("ostrich_egg", _sphere(_body_pivot, 0.5, Vector3(0.42, 0.52, 0.42), Vector3(0, 0.6, 0.36),
@@ -963,35 +967,16 @@ static func _back_height(x: float, z: float) -> float:
 	return maxf(body, tuft)
 
 
-func _pet_bag(id: String, fur_color: Color, cat: bool) -> void:
+## A bag (the item's color) with a puppy or a kitten sitting in it, its head
+## and chest out, looking behind (Meshy model with its texture, ADR 0025).
+func _pet_bag(id: String, model: String) -> void:
 	var bag := _item(id)
 	_wear(id, _sphere(_body_pivot, 0.5, Vector3(0.5, 0.42, 0.32), Vector3(0, 0.52, 0.46), bag,
 			Vector3(-0.55, 0, 0)))
-	var fur := _toon(fur_color)
-	var head := Vector3(0, 0.82, 0.48)
-	_wear(id, _sphere(_body_pivot, 0.15, Vector3(1.05, 0.95, 1.0), head, fur))
-	var dark := _toon(DARK)
-	for side in [-1.0, 1.0]:
-		# Eyes on the back side of the head: the pet looks behind.
-		_wear(id, _sphere(_body_pivot, 0.03, Vector3.ONE, head + Vector3(0.06 * side, 0.04, 0.13), dark))
-		if cat:
-			_wear(id, _add(_body_pivot, _cylinder(0.05, 0.0, 0.11, 4),
-					head + Vector3(0.08 * side, 0.14, 0.0), Vector3.ONE, fur, Vector3(0, 0, -0.3 * side)))
-			for k in 2:
-				_wear(id, _add(_body_pivot, _box(Vector3(0.14, 0.006, 0.006)),
-						head + Vector3(0.1 * side, -0.03 + 0.02 * k, 0.11), Vector3.ONE,
-						_toon(Color.WHITE), Vector3(0, -0.3 * side, (0.15 - 0.3 * k) * side)))
-		else:
-			_wear(id, _sphere(_body_pivot, 0.07, Vector3(0.5, 1.2, 0.8),
-					head + Vector3(0.13 * side, 0.06, 0.0), _toon(fur_color.darkened(0.45)),
-					Vector3(0, 0, 0.5 * side)))
-	if cat:
-		_wear(id, _sphere(_body_pivot, 0.025, Vector3.ONE, head + Vector3(0, -0.02, 0.15),
-				_toon(Color("f08aa0"))))
-	else:
-		_wear(id, _sphere(_body_pivot, 0.07, Vector3(1.0, 0.8, 1.2), head + Vector3(0, -0.04, 0.14),
-				_toon(Color("e9c79b"))))
-		_wear(id, _sphere(_body_pivot, 0.03, Vector3.ONE, head + Vector3(0, -0.01, 0.22), dark))
+	var pet := ModelKit.textured(model, PET_HEIGHT)
+	var fur := _toon(Color.WHITE)
+	fur.albedo_texture = (pet.surface_get_material(0) as BaseMaterial3D).albedo_texture
+	_wear(id, _add(_body_pivot, pet, Vector3(0, 0.97 - PET_HEIGHT, 0.48), Vector3.ONE, fur))
 
 
 ## A thin capsule from `a` to `b` (chains, straps).

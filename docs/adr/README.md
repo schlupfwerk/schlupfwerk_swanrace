@@ -20,7 +20,7 @@ and what it costs. One file per decision, numbered in order.
 | [0008](0008-skins-by-recolor.md) | Skins by recolor | Superseded by 0015 |
 | [0009](0009-offline-first-no-ads-cosmetic-only.md) | Offline first, no ads, cosmetic-only monetization | Partly superseded by 0012 |
 | [0010](0010-licensing.md) | Licensing: GPLv3 with app store exception, CC BY-NC-SA assets | Accepted |
-| [0011](0011-desktop-platforms-windows-linux-macos.md) | Desktop platforms on Steam: Windows, Linux/SteamOS and macOS | Accepted |
+| [0011](0011-desktop-platforms-windows-linux-macos.md) | Desktop platforms on Steam: Windows, Linux/SteamOS and macOS | Superseded by 0033 |
 | [0012](0012-no-paid-items.md) | No paid items: cosmetics are earned in the game | Accepted |
 | [0013](0013-cloud-save-through-platform-accounts.md) | Cloud save through each platform's own account | Proposed |
 | [0014](0014-unified-account-deferred.md) | Unified account across platforms | Deferred |
@@ -30,3 +30,5 @@ and what it costs. One file per decision, numbered in order.
 | [0022](0022-point-to-point-courses-and-skiing.md) | Point-to-point courses, skiing, and the Swiss Alps | Accepted |
 | [0023](0023-rio-seafront.md) | Rio Seafront: an easy, flat point-to-point course | Accepted |
 | [0024](0024-sidereal-circuit-loops-and-falling.md) | Sidereal Circuit: loop courses, bridges and falling into space | Accepted |
+| [0025](0025-scenery-models-made-with-meshy.md) | Scenery models made with Meshy, recolored in code | Proposed |
+| [0033](0033-pc-builds-on-github-no-steam.md) | PC builds on GitHub Releases; no Steam | Accepted |

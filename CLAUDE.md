@@ -3,7 +3,7 @@
 Contexto para o Claude Code. Leia antes de qualquer tarefa.
 
 ## Visão geral
-Jogo de **corrida 3D leve para Android, iOS e PC (Steam)**, feito pela **Schlupfwerk**, um estúdio
+Jogo de **corrida 3D leve para Android, iOS e PC (Windows e Linux)**, feito pela **Schlupfwerk**, um estúdio
 indie brasileiro (mantenedor: Manuel Bravo, GitHub @Bravodin). Público: **toda a família**,
 incluindo crianças. "Swan Race" é o nome oficial do jogo.
 
@@ -24,18 +24,19 @@ Inspiração de formato: corridas no estilo Chocobo Racing, mas com identidade p
   único repositório. **Não há código em Kotlin nem em Swift.** Código nativo só entra,
   se um dia for preciso, por plugins (Game Center, Play Games, compras).
 - **Renderer: Forward+ no PC, Mobile nos celulares** (ADR 0016). Mudança visual se confere nos dois: `--rendering-method mobile` roda o Mobile no PC.
-- **Plataformas:** Android, iOS e, no Steam, Windows, Linux/SteamOS (Steam Deck,
-  build nativo, mirando "Steam Deck Verified") e macOS. Todas saem do mesmo projeto,
-  só muda o preset de exportação. Não há versão para navegador. O foco continua sendo
-  o celular. **Foco atual: Android, Windows e Linux.** Já há um Mac (o Mac mini de build), mas iOS e
-  macOS só andam quando a conta de organização na Apple for aprovada.
+- **Plataformas (ADR 0033):** Android, iOS, macOS e, no PC, **Windows e Linux** (build nativo, que também
+  roda no Steam Deck), publicados no **GitHub Releases**. **Sem Steam:** o jogo é grátis e a taxa do
+  Steam Direct (~R$ 500) seria só custo. Todas saem do mesmo projeto, só muda o preset de exportação.
+  Não há versão para navegador. O foco continua sendo o celular. **Android:** em teste, aguardando a
+  publicação na Google Play. **iOS e macOS:** aguardando a conta de organização na Apple (já há um
+  Mac, o Mac mini de build).
 - **Offline primeiro:** o jogo inteiro funciona sem internet, contra bots.
-- **Sem anúncios e sem coleta de dados.** Placares e conquistas (Game Center,
-  Google Play Games e Steam) e o multiplayer são **opcionais** e vêm depois.
+- **Sem anúncios e sem coleta de dados.** Placares e conquistas (Game Center e
+  Google Play Games) e o multiplayer são **opcionais** e vêm depois.
 - **Sem itens pagos.** Skins e cosméticos são **ganhos jogando**. A única compra é
   uma **gorjeta** opcional, que não libera nada.
 - **Save na nuvem pela conta da própria plataforma** (sem servidor nosso): Google
-  Play Games no Android, iCloud/Game Center no iOS/macOS, Steam Cloud no Steam.
+  Play Games no Android, iCloud/Game Center no iOS/macOS; no PC o save fica no computador.
   Trocar de aparelho dentro do mesmo ecossistema mantém o progresso; entre
   ecossistemas (ex.: Android → iPhone) não. Conta unificada: adiada (ADR 0014).
 - **Público infantil:** sem chat aberto e sem links externos sem uma verificação para os pais.
@@ -149,7 +150,9 @@ prioridade.
 - **Efeitos:** ao **acelerar**, solta um rastro de fumaça/poeira; ao **frear**, abre as
   asas e solta um vento; ao **cair de um pulo**, o corpo achata e solta um anel de poeira.
 - **Sons:** passos na areia (grãos + baque, 4 variações sorteadas), pulo, aterrissagem
-  e batida no mato. Por enquanto são sintetizados no código (`scripts/audio/sfx.gd`).
+  e batida no mato. Sintetizados no código (`scripts/audio/sfx.gd`); um arquivo gravado em
+  `assets/sfx/` com o nome do som (ex.: `honk.ogg`, `step_1.ogg`; lista em `assets/sfx/README.md`)
+  substitui o sintetizado. Os gravados vêm do Ludo (ludo.ai), creditados em `assets/CREDITS.md`.
 - **Música provisória da Ilha Deserta:** composta e sintetizada no código
   (`scripts/audio/island_music.gd`: ukulele, steel guitar, baixo e chocalho, clima
   havaiano), gerada numa thread e guardada em `user://`. Será trocada pela definitiva.
@@ -167,7 +170,7 @@ prioridade.
 
 ## Menu (home, `scenes/home.tscn`)
 - **No PC**, a aba Correr tem **Sair do jogo** (pede confirmação: aperta de novo).
-- **Aba Schlupfwerk** (a 4ª): logo, textos do site sobre o estúdio e o botão **Site da Schlupfwerk**
+- **Aba Quem somos / About us** (a 4ª; só o botão tem esse nome, o painel continua o da Schlupfwerk): logo, textos do site sobre o estúdio e o botão **Site da Schlupfwerk**
   (abre https://schlupfwerk.com/pt ou /en). **Sem botão de café/doação dentro do jogo**: as lojas
   (principalmente a Apple) rejeitam links de gorjeta; o site tem a página do café.
 - **Abas no topo:** **Meus personagens | Correr | Configurações**. Troca pelas **setas**: ↑ no topo
@@ -178,10 +181,18 @@ prioridade.
   (`DemoRace.MAP_TIME`) por outro sorteado (nunca o mesmo duas vezes seguidas), largando de um ponto
   qualquer do mapa. Montar o cenário de um mapa leva de 0,1 a 4 s, então o próximo é montado numa
   thread (`Background.run`) enquanto o atual aparece; depois ele entra na cena escondido e pausado,
-  aos poucos (poucos nós e um cisne por quadro), e a troca só o mostra, sem congelar a tela. Até o
-  primeiro ficar pronto, aparece só o céu. O nome do mapa aparece no canto inferior direito (só na
-  aba Correr). O drone mira na altura real do terreno. Cada mapa traz o próprio céu e sol; o editor de
-  personagens usa o céu de dia na própria câmera.
+  aos poucos (poucos nós e um cisne por quadro), e a troca só o mostra, sem congelar a tela. O
+  **primeiro** mapa sai só dos que montam rápido no celular (`DemoRace.FIRST_MAPS`: Sideral e Andes,
+  1–2 s no S23; Tóquio, Rio e Muralha levam 20–26 s lá). Até ele ficar pronto, o drone olha o céu
+  azul acima do horizonte (não o chão marrom do céu). O nome do mapa aparece no canto inferior direito
+  (só na aba Correr). O drone mira na altura real do terreno. Cada mapa traz o próprio céu e sol; o
+  editor de personagens usa o céu de dia na própria câmera e o próprio
+  sol, e a demo fica escondida enquanto ele aparece (senão os planetas do Sideral apareciam atrás). O
+  seletor "Correr assim" mostra o cisne num fundo neutro: céu estrelado fixo, sem chão
+  (`CharacterEditor.set_picker_look`).
+- **Pórticos de largada/chegada:** quadriculado feito de geometria com cor por vértice
+  (`IslandScenery.checker_banner_mesh`, `checker_cell`), nunca textura: a textura minúscula numa
+  `BoxMesh` saía esticada e borrada no celular.
 - **Correr:** voltas, corredores (1 a 12) e dificuldade, e o botão **CORRER** (A/Cruz, Enter ou
   Start). Ele abre o **seletor de personagem**: "Correr assim" começa a corrida; "Personalizar" vai
   para Meus personagens com aquele personagem.
@@ -206,6 +217,11 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
 - **Geral:** idioma.
 - **Vídeo:** modo de tela (janela, tela cheia, tela cheia exclusiva), resolução (em
   janela), monitor, qualidade **Baixa/Média/Alta** (ou Personalizada), campo de visão.
+- **Qualidade automática no primeiro uso** (`HardwareTier`): sem `settings.cfg`, o jogo escolhe o preset pela
+  placa de vídeo, memória e processador e grava na hora; depois vale o que o jogador escolher (por conta
+  dele). "Restaurar padrão" volta ao detectado. PC: Baixa (integrada fraca, software), Média (integrada boa,
+  Steam Deck), Alta (dedicada, Apple M), Ultra (dedicada forte, 16 GB, 8 núcleos; notebook só xx80/xx90).
+  Celular: no máximo Média (o S23 roda 40–70 FPS nela); Baixa em aparelho fraco e no emulador.
 - **Vídeo, avançado:** mostrar FPS e frequência da tela, VSync, limite de FPS, escala de
   renderização, antisserrilhamento (MSAA), sombras, detalhes do cenário (quantas árvores e
   enfeites aparecem: grupo `scenery_detail`), placa de vídeo.
@@ -284,6 +300,13 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
 - **Mato:** **bate**, a velocidade vai a **0**, balança a cabeça com estrelinhas e se
   vira de volta para a direção da corrida. Leva **2,5 s** para se recuperar.
 - **Nunca na contramão:** o cisne não consegue virar mais de 80° da direção da pista.
+- **Paredes e guard-rails dos mapas ponta a ponta** (`CourseRules._keep_inside`): passando do limite, o
+  cisne é empurrado **só de lado** de volta (antes era posto no ponto da pista atrás dele e, colado na
+  parede numa curva, corria parado), perde velocidade **só no toque** e é virado um pouco para dentro.
+  Só **bater de frente** (mais de ~20°) atordoa; raspando de lado numa curva, desliza. Nas paredes que atordoam (`daze_sides`: Floresta Alemã, Paris, Muralha, Andes,
+  Coliseu), batendo de frente ele fica tonto, **reaparece ~30% da largura para dentro** (mín. 3 m) e
+  por 1,5 s depois de acordar a parede só o faz deslizar (`Swan.wall_grace`): na curva ele não fica
+  batendo na mesma parede sem sair.
 - **Pedais analógicos:** no controle, **R2/RT acelera** e **L2/LT freia** com a força do gatilho.
   Ao lado do velocímetro há um **indicador de pressão** (acelerador e freio). O **freio é
   progressivo**: gatilho todo abre a asa inteira e para em ~1,2 s; meio gatilho abre meia asa
@@ -306,8 +329,9 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
   **troféu dourado flutuando** sobre a cabeça do 1º, **musiquinha de corrida finalizada** O pódio fica num **trecho reto e plano da própria pista** (`IslandTrack.podium_spot`), de
   costas para a floresta, com os blocos apoiados na areia. (`scripts/audio/victory_music.gd`), até o jogador sair
   (correr de novo ou voltar ao menu).
-- **Buzina:** H no teclado, Y/Triângulo no controle. O cisne dá um "honk" e joga a cabeça;
-  com cachorro ou gato na bolsa, o bicho late ou mia no lugar.
+- **Buzina:** H no teclado, Y/Triângulo no controle. O cisne **sempre** dá um "honk" e joga a
+  cabeça; com cachorro ou gato na bolsa, o bicho responde logo depois, latindo ou miando (decisão do
+  dono, 2026-12-01: antes o bicho tomava o lugar da buzina).
 - **A cada volta:** "Faltam X voltas!" (e "Última volta!" na penúltima).
 - **Desenho dos controles** no canto inferior esquerdo da corrida, aceso conforme o que está
   apertado: WASD ou setas (troca sozinho), Xbox (A B X Y, LT/RT) ou PlayStation (✕ ○ □ △, L2/R2).
@@ -363,7 +387,10 @@ ADR 0024). **Circuito em 8 com voltas** no espaço (1.355 m, ~1:50 por volta), p
 mesmo: um cruzamento é um viaduto de 9 m. **Sem muretas**: saiu da borda ou pisou num dos **buracos**
 do piso, o cisne **grita e cai por 3 s** (`Swan.fall`) e volta piscando, como no afogamento
 ("Cuidado para não cair no espaço!!"). **Asteroides** baixos na pista: pule ou contorne. Céu de
-estrelas e nebulosas, piso com bordas que brilham, planetas (um com anéis). Voltas valem aqui (é um
+estrelas e nebulosas, piso com bordas que brilham, planetas de desenho com textura (um com anéis, um
+oceano com continentes e nuvens, luas com crateras) e uma estação espacial. De vez em quando uma **nave de
+madeira caseira** passa voando perto da pista, sacudindo e soltando fumaça (`WoodenRocket`): é uma homenagem
+só na ideia, sem nome, personagem, cores ou símbolo de nenhuma franquia. Voltas valem aqui (é um
 `CourseTrack` em loop: `build_loop`, `looped`).
 
 Pistas com os 4 terrenos, inspiradas em lugares reais. Cada país pode trocar o tipo de
@@ -400,15 +427,24 @@ descida:
 - **Física arcade e determinística**, escrita à mão (posição, velocidade, altura).
   Evite depender do motor de física para o movimento do cisne.
 - **Serviços das plataformas por trás de uma camada intermediária**, com
-  implementações para iOS, Android, Steam e uma falsa para testes no PC:
-  - `Services`: placar, conquistas e save na nuvem (Game Center / Play Games / Steamworks)
-  - `Store`: só a gorjeta (StoreKit / Google Play Billing / Steam)
-  - Steam via plugin **GodotSteam** (GDExtension). Sem DRM obrigatório do Steam.
+  implementações para iOS, Android e uma falsa para testes no PC:
+  - `Services`: placar, conquistas e save na nuvem (Game Center / Play Games)
+  - `Store`: só a gorjeta (StoreKit / Google Play Billing)
 - **Personalização por dados (ADR 0015):** `SwanLook` guarda apelido, estilo e cores
   das penas, cor das patas e acessórios usados (`id → cor`). As penas usam um shader
   (`shaders/feather.gdshader`) com cor sólida ou gradiente vertical; os acessórios são
   peças simples já presentes no modelo, ligadas/desligadas e recoloridas. Sem textura
   nem modelo novo por item. Todo item tem um **id fixo que nunca muda**.
+- **Modelos do Meshy no cenário (ADR 0025):** algumas peças repetidas (coqueiro, ipê e pedra da Ilha,
+  pinheiro e pedra dos Alpes, lanterna de Tóquio; a Floresta Alemã e as árvores de rua de São Paulo e
+  Paris continuam no código para não perder FPS no celular; com textura, por
+  `ModelKit.textured`: vaca, cabra, veado e javali, o cachorrinho e o gatinho das bolsas, e os
+  planetas e a estação do Circuito Sideral) são `.glb` em `assets/models/` (LFS), gerados no Meshy (smart
+  topology, `meshy-t2`, sem textura, 500–2.000 triângulos) e pintados no código por `ModelKit` (peça
+  que toca o chão = cor de baixo, as outras = cor de cima; neve e gelo opcionais), com o mesmo
+  material toon e MultiMesh. Peça só troca se ficar claramente melhor e sem perder FPS; prompts pedem
+  **poucas formas grandes e lisas** (copa de muitas pecinhas vira "cristal"). Modelo novo precisa do
+  `.import` (rode `--import` e espere o processo terminar).
 - **Trabalho fora da thread principal** (renderizar músicas etc.) sempre por `Background.run`
   (autoload), nunca `WorkerThreadPool.add_task` direto: tarefa que ninguém espera faz o jogo dar
   crash ao fechar. Ao fechar, o `Background` espera as tarefas atendendo o `RenderingServer`
@@ -456,7 +492,7 @@ O protótipo é feito e testado **no Windows**, com teclado e controles de Xbox 
 6. **Android (Samsung S23):** botões de toque com o texto mudando conforme o terreno e
    inclinação opcional com calibração.
 
-iOS fica para quando houver um Mac; o Steam, para depois do protótipo.
+iOS fica para quando a conta de organização na Apple for aprovada.
 
 Critério de sucesso: **é divertido nos primeiros 30 segundos?**
 
@@ -497,9 +533,7 @@ Godot: as versões exatas do SDK e do JDK podem mudar.
 compilado e enviado ao TestFlight. No futuro, isso pode rodar no GitHub Actions
 (runners macOS são gratuitos para repositórios públicos).
 
-**Steam (depois):** conta no Steamworks e pagamento da taxa do Steam Direct (confira o
-valor atual). A Godot exporta para Windows/Linux; o upload é feito com o SteamPipe.
-O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
+**Steam:** fora dos planos (ADR 0033). PC só pelo GitHub Releases.
 
 ## Logs
 - O jogo guarda até **1000** arquivos de log (`debug/file_logging/max_log_files`), em
@@ -513,6 +547,7 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   `godot --headless --path . --script res://scripts/tools/make_app_icon.gd`), que grava os PNGs em
   `assets/icon/`. Mudou o desenho? Edite o script e rode de novo; não edite os PNGs à mão.
   - `icon_1024.png`: ícone do projeto (`application/config/icon`) e o da App Store no iOS.
+  - `icon_512.png`: ícone da loja no Google Play Console (512 × 512, PNG).
   - Android: `android_main_192.png` (ícone antigo) e o ícone adaptativo em camadas
     (`android_foreground_432.png`, `android_background_432.png`, `android_monochrome_432.png`),
     nos dois presets de Android (`launcher_icons/*`). O desenho da frente fica dentro da zona
@@ -525,8 +560,8 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
 ## Versionamento
 - **Formato:** `1.0.0-build00142` = versão base + número do build. Na tela: `v1.0.0-build00142`
   (até a 0.0.9 era `Alpha 0.0.9-build…`).
-- **Versão base** em `project.godot` (`application/config/version`). Estamos na **1.0.3**
-  (2026-11-28; a 1.0.0, de 2026-11-26, foi a primeira sem "alpha"; ainda testando as primeiras versões);
+- **Versão base** em `project.godot` (`application/config/version`). Estamos na **1.1.0**
+  (2026-12-01, gráficos com modelos do Meshy e sons gravados; a 1.0.4 nunca saiu e entrou nela; a 1.0.0, de 2026-11-26, foi a primeira sem "alpha"; ainda testando as primeiras versões);
   só o dono do projeto decide quando ela sobe.
 - **Número do build automático** = quantidade de commits do git (`git rev-list --count HEAD`).
   Nunca edite à mão. O plugin `addons/build_info` grava `build_info.cfg` dentro de cada
@@ -550,7 +585,7 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   tipo novo com mais de ~5 MB, adicione a extensão ao LFS. Nenhum arquivo acima de 100 MB.
 - **Builds exportados** (APK, AAB, executáveis) vão para a pasta `builds/` (ignorada)
   e são publicados no GitHub Releases, nunca commitados.
-- **Build para Windows** (enquanto o jogo não está na Steam): preset "Windows Desktop" em
+- **Build para Windows e Linux** (GitHub Releases, sem Steam): preset "Windows Desktop" em
   `export_presets.cfg` (x86_64, pck embutido, nome/empresa no .exe). Templates de exportação do
   Godot da mesma versão em `%APPDATA%\Godot\export_templates\<versão>.stable`. Exportar com
   `godot --headless --path . --export-release "Windows Desktop" builds/windows/SwanRace.exe`,
@@ -559,9 +594,11 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   `v<versão>` (desde a 1.0.0; builds de teste usam `-alpha`/`-beta` e saem como pré-lançamento) no
   commit de onde saiu o build. O site aponta para
   `releases/latest`.
-  Automático: `.github/workflows/release-windows.yml` faz tudo isso num runner Windows a cada tag
-  `v*` (alpha/beta viram pré-lançamento) e anexa o zip ao release; o LEIA-ME fica em
-  `dist/windows/LEIA-ME.txt` (`{VERSION}` vem da tag). A assinatura entra como um passo entre o
+  Automático: `.github/workflows/release-windows.yml` faz tudo isso a cada tag `v*` (alpha/beta viram
+  pré-lançamento): o Windows num runner Windows e o Linux (tar.gz, preset "Linux", com
+  `dist/linux/LEIA-ME.txt`) num runner Ubuntu, ambos do GitHub, e anexa os pacotes ao release; o LEIA-ME do Windows fica em
+  `dist/windows/LEIA-ME.txt` (`{VERSION}` vem da tag). O build da main no Mac mini usa os mesmos
+  LEIA-ME. A assinatura entra como um passo entre o
   export e o zip.
 - **Build de cada commit na main** (`.github/workflows/build-main.yml`): roda num runner
   self-hosted, o **Mac mini de build** da rede de casa (label `swanrace-build`), e gera Windows
@@ -573,7 +610,7 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   do repositório. **Nunca** adicione gatilho `pull_request` nesse workflow: o repositório é
   público e o runner tem as chaves.
 - **Presets de PC:** "Windows Desktop" (x86_64), "Windows Desktop x86_32" e "Linux" (x86_64,
-  para Steam/Steam Deck). **iOS:** preset "iOS" (bundle `com.schlupfwerk.swanrace`, iOS 15.0+,
+  também roda no Steam Deck). **iOS:** preset "iOS" (bundle `com.schlupfwerk.swanrace`, iOS 15.0+,
   só exporta o projeto do Xcode); falta o Team ID, o certificado e o profile da organização na
   Apple, e o número do build do iOS no plugin `build_info`.
 - **Assinatura do .exe:** ainda sem assinatura (o Windows mostra o SmartScreen).

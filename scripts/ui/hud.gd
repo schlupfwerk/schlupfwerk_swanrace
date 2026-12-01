@@ -59,7 +59,12 @@ func _ready() -> void:
 
 	var times := VBoxContainer.new()
 	times.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	times.position = Vector2(-300, 18)
+	# The right edge stays 24 px from the screen's; a longer text ("Finish in
+	# 1784 m") grows the box to the left instead of off the screen.
+	times.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	times.offset_left = -300
+	times.offset_right = -24
+	times.offset_top = 18
 	times.custom_minimum_size.x = 276
 	root.add_child(times)
 	for label in [_lap_label, _time_label, _total_label, _last_label, _best_label]:

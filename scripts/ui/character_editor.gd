@@ -33,6 +33,36 @@ const EXTRA_ROWS := [["lipstick", "LIPSTICK", "head", true], ["lashes", "LASHES"
 const GLASSES_LABELS: PackedStringArray = ["NONE", "GLASSES_ROUND", "GLASSES_SQUARE",
 		"GLASSES_AVIATOR", "GLASSES_VISOR", "GLASSES_SMALL_ROUND"]
 const TURN_SPEED := 2.2
+## Background of the character picker: a still starry sky (no twinkle), deep
+## blue at the top to a softer blue at the horizon.
+const STARRY_SKY_SHADER := """
+shader_type sky;
+
+float hash(vec3 p) {
+	p = fract(p * 0.3183099 + 0.1);
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+void sky() {
+	vec3 d = EYEDIR;
+	vec3 col = mix(vec3(0.035, 0.045, 0.12), vec3(0.008, 0.01, 0.04), clamp(d.y * 0.5 + 0.5, 0.0, 1.0));
+	// Round dots: one possible star per cell, at a random spot inside it.
+	for (int layer = 0; layer < 2; layer++) {
+		float cells = layer == 0 ? 220.0 : 90.0;
+		vec3 p = d * cells;
+		vec3 cell = floor(p);
+		float seed = hash(cell + float(layer) * 13.0);
+		if (seed > (layer == 0 ? 0.97 : 0.985)) {
+			vec3 spot = vec3(hash(cell + 1.0), hash(cell + 2.0), hash(cell + 3.0)) * 0.6 + 0.2;
+			float size = layer == 0 ? 0.13 : 0.2;
+			float glow = 1.0 - smoothstep(size * 0.4, size, length(fract(p) - spot));
+			col += vec3(0.9, 0.93, 1.0) * glow * (0.6 + 0.4 * hash(cell + 5.0));
+		}
+	}
+	COLOR = col;
+}
+"""
 const AUTO_TURN_SPEED := 0.4
 const DEFAULT_ITEM_COLOR := Color("e8413c")
 ## How close the camera gets to each part (smaller = closer).
@@ -74,6 +104,10 @@ var _building_zone := "full"
 ## The player turned the swan by hand: stop turning it to the edited part.
 var _manual_turn := false
 var _camera := Camera3D.new()
+var _floor := MeshInstance3D.new()
+## The editor's day sky and the character picker's starry one (made on first use).
+var _day_sky: Environment
+var _starry_sky: Environment
 var _look_at := CENTER_LOOK
 var _editing := false
 ## The home tab button above the editor: up from the top row goes there.
@@ -147,11 +181,10 @@ func _build_stage() -> void:
 	floor_mesh.top_radius = 2.2
 	floor_mesh.bottom_radius = 2.3
 	floor_mesh.height = 0.2
-	var floor_instance := MeshInstance3D.new()
-	floor_instance.mesh = floor_mesh
-	floor_instance.position = Vector3(2.2, -0.1, 0)
-	floor_instance.material_override = Scenery.flat(Scenery.SAND, 1.0)
-	add_child(floor_instance)
+	_floor.mesh = floor_mesh
+	_floor.position = Vector3(2.2, -0.1, 0)
+	_floor.material_override = Scenery.flat(Scenery.SAND, 1.0)
+	add_child(_floor)
 
 	_model.position = Vector3(2.2, 0, 0)
 	_model.rotation.y = PI - 0.6
@@ -161,9 +194,37 @@ func _build_stage() -> void:
 	_camera.fov = 50.0
 	# Always the day sky behind the swan, whatever map the home demo shows
 	# (the demo's map brings its own sky, like space on the sidereal circuit).
-	_camera.environment = Scenery.make_environment()
+	_day_sky = Scenery.make_environment()
+	_camera.environment = _day_sky
 	add_child(_camera)
 	_camera.look_at.call_deferred(to_global(CENTER_LOOK))
+
+
+## The character picker ("Race like this") shows the swan on a neutral
+## background: a still starry sky, no floor. The editor keeps the day sky.
+func set_picker_look(on: bool) -> void:
+	if on and _starry_sky == null:
+		_starry_sky = _make_starry_sky()
+	_camera.environment = _starry_sky if on else _day_sky
+	_floor.visible = not on
+
+
+static func _make_starry_sky() -> Environment:
+	var shader := Shader.new()
+	shader.code = STARRY_SKY_SHADER
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	var sky := Sky.new()
+	sky.sky_material = material
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	# Soft light of its own, so the swan reads well on the dark sky.
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("c9d4f2")
+	environment.ambient_light_energy = 0.6
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	return environment
 
 
 func _rebuild_menu() -> void:

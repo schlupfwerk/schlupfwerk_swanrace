@@ -1,6 +1,6 @@
 # 0011. Desktop platforms on Steam: Windows, Linux/SteamOS and macOS
 
-- **Status:** Accepted
+- **Status:** Superseded by [0033](0033-pc-builds-on-github-no-steam.md)
 - **Date:** 2026-11-24
 - **Supersedes:** [0004](0004-platforms-android-ios-steam.md)
 

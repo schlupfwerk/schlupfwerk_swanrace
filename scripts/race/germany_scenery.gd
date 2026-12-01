@@ -157,7 +157,8 @@ static func build_rails(parent: Node3D, course: CourseTrack) -> void:
 
 # --- Forest, hills, castle -------------------------------------------------------
 
-## A leafy tree (beech, oak): a trunk and a round, lumpy crown.
+## A leafy tree (beech, oak): a trunk and a round, lumpy crown. Stays built in
+## code: the forest is dense, and the Meshy tree cost 14% FPS here (ADR 0025).
 static func _leafy_mesh(leaves: Color) -> Mesh:
 	var st := MeshKit.begin()
 	MeshKit.add(st, MeshKit.cylinder(0.3, 0.2, 4.5, 7), _at(Vector3(0, 2.25, 0)), Color("5a4632"))
@@ -198,7 +199,7 @@ static func _build_forest(parent: Node3D, course: GermanyCircuit, room: PackedVe
 				else:
 					(leafy[rng.randi_range(0, 3)] as Array[Transform3D]).append(xform)
 		i += 5
-	IslandScenery._multimesh(parent, AlpsScenery._pine_mesh(false), pines, true, rng)
+	IslandScenery._multimesh(parent, AlpsScenery._simple_pine_mesh(), pines, true, rng)
 	for n in 4:
 		IslandScenery._multimesh(parent, _leafy_mesh(LEAFY[n]), leafy[n], true, rng)
 
@@ -327,7 +328,9 @@ static func _build_animals(parent: Node3D, course: GermanyCircuit) -> void:
 			bodies[mover.kind] = AlpsScenery._animal_mesh(mover.kind)
 		var body := MeshInstance3D.new()
 		body.mesh = bodies[mover.kind]
-		body.material_override = MeshKit.vertex_color_material()
+		# Textured models (the cow) keep their own material.
+		if body.mesh.surface_get_material(0) == null:
+			body.material_override = MeshKit.vertex_color_material()
 		mover.add_child(body)
 		parent.add_child(mover)
 

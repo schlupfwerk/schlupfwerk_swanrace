@@ -23,6 +23,7 @@ const ABOUT_MIN_FONT := 12
 
 var _demo := DemoRace.new()
 var _editor := CharacterEditor.new()
+var _editor_sun := Scenery.make_sun()
 var _tab := Tab.RACE
 var _tab_buttons: Array[Button] = []
 var _root: Control
@@ -61,6 +62,9 @@ func _ready() -> void:
 	add_child(_demo)
 	_editor.position = EDITOR_SPOT
 	add_child(_editor)
+	# The editor's own day sun, on only while the demo (and its map's sun) hides.
+	_editor_sun.visible = false
+	add_child(_editor_sun)
 	_build_ui()
 	_music.bus = &"Music"
 	_music.volume_db = -4.0
@@ -513,15 +517,16 @@ func _select_tab(tab: int, stay_on_bar := false) -> void:
 	_map_label.visible = tab == Tab.RACE
 	match tab:
 		Tab.CHARACTERS:
-			_editor.make_current()
+			_editor.set_picker_look(false)
+			_use_editor_camera()
 		Tab.RACE:
-			_demo.make_current()
+			_use_demo_camera()
 		Tab.SETTINGS:
-			_demo.make_current()
+			_use_demo_camera()
 			if _settings == null:
 				_open_settings()
 		Tab.ABOUT:
-			_demo.make_current()
+			_use_demo_camera()
 			_fit_about.call_deferred()
 	if stay_on_bar:
 		_tab_buttons[tab].grab_focus.call_deferred()
@@ -548,12 +553,14 @@ func _open_selector() -> void:
 	_map_label.visible = false
 	_selector.visible = true
 	_editor.set_editing(false)
-	_editor.make_current()
+	_editor.set_picker_look(true)
+	_use_editor_camera()
 	_go_button.grab_focus()
 
 
 func _close_selector(back_to_race := true) -> void:
 	_selector.visible = false
+	_editor.set_picker_look(false)
 	if back_to_race:
 		_select_tab(Tab.RACE)
 
@@ -589,3 +596,19 @@ func _focus_content() -> void:
 				_settings.focus_first()
 		Tab.ABOUT:
 			_site_button.grab_focus()
+
+
+## The swan editor (and the character picker) shares the 3D world with the demo
+## race: its camera would still see the demo's biggest far things through its
+## own sky (the Sidereal Circuit's planets), lit by that map's sun. The demo
+## hides while it is on, and the editor gets the day sun of its own sky.
+func _use_editor_camera() -> void:
+	_editor.make_current()
+	_demo.visible = false
+	_editor_sun.visible = true
+
+
+func _use_demo_camera() -> void:
+	_editor_sun.visible = false
+	_demo.visible = true
+	_demo.make_current()

@@ -187,6 +187,8 @@ static func _build_median(parent: Node3D) -> void:
 
 # --- Trees, lamps, buildings -----------------------------------------------------------
 
+## A street tree (Paris uses it too). Built in code: the Meshy tree cost about
+## 10% FPS here on a Galaxy S23, with some 80 of them along the avenue.
 static func _tree_mesh(leaves: Color) -> Mesh:
 	var st := MeshKit.begin()
 	MeshKit.add(st, MeshKit.cylinder(0.18, 0.13, 3.2, 7), _at(Vector3(0, 1.6, 0)), TRUNK)

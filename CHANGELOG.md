@@ -3,6 +3,51 @@
 All notable changes to Swan Race. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.0] - not yet tagged
+
+Bigger graphics and sound update. It also holds what was planned as 1.0.4, which was never
+released.
+
+### Added
+
+- Recorded sound effects (made with Ludo.ai): honk, steps, jump, landing, start lights, scream,
+  bubbles, animals, crowd, temple bell, waves and the finish whistle. A sound without a recording
+  keeps the synthesized one.
+- The graphics quality is picked from the device on the first run (Low, Medium, High or Ultra; phones
+  up to Medium). Changing it later is up to the player; "Restore defaults" goes back to it.
+- Sidereal Circuit: textured planets (one with rings, an ocean world, moons), a space station, and
+  now and then a clumsy homemade wooden rocket flying past the track.
+- Google Play Console icon (512 × 512).
+
+### Changed
+
+- New scenery models (ADR 0025): palms, flowering ipê trees and boulders on the Desert Island; pines
+  and rocks in the Swiss Alps; stone lanterns in Tokyo. Textured animals: the cow, goats, deer and
+  wild boars, and the puppy and kitten in the bags. Same or better frame rate on phones and PC.
+- Start and finish gates: the checkered pattern is now geometry, sharp on phones (it was stretched
+  and blurry).
+- The first map behind the home menu is one that builds quickly on phones, and the drone looks at
+  the sky while it loads (the first screen was brown, with no race).
+- The character picker ("Race like this") shows the swan on a still, starry sky.
+- The 4th tab of the home menu is now called "About us".
+- Walls: only running into a wall head-on dazes; brushing it in a curve slides along.
+- HUD: the lap and time box stays on screen with long texts ("Finish in 1784 m").
+
+### Fixed
+
+- The horn: with a cat or a dog in the bag, the swan honks and the pet answers (it used to meow or
+  bark instead of the honk).
+- Swans no longer get stuck on the walls of the German Forest, Paris and Tokyo.
+- Sidereal Circuit planets no longer show through the character picker.
+
+### Build and distribution
+
+- Each release on GitHub now has a Linux build too (`.tar.gz`, x64; it also runs on the Steam Deck),
+  next to the Windows one, each with its own readme.
+- No Steam: the game is free and the Steam fee would only be a cost (ADR 0033). PC versions are on
+  GitHub Releases; Android is in testing, waiting for the Google Play release; iPhone, iPad and Mac
+  are waiting for the organization account at Apple.
+
 ## [1.0.3] - not yet tagged
 
 ### Changed
@@ -63,6 +108,7 @@ Released as build 101.
 - Deploy share organised as one folder per platform and per build. (#30)
 - The build mounts the deploy share again when its session has gone stale. (#36)
 
+[1.1.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...main
 [1.0.3]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...main
 [1.0.2]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.0...v1.0.1

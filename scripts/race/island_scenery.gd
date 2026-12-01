@@ -29,6 +29,11 @@ const FOREST_RINGS := 24
 const GREENS := [Color("2f6b2a"), Color("3f7f2f"), Color("4f8f35"), Color("2a5a26"),
 		Color("5c9a3a"), Color("6f9f4a")]
 const TRUNK := Color("6b4a2e")
+const CHECKER_DARK := Color("1d1d22")
+## Scenery models made with Meshy (ModelKit, ADR 0025).
+const PALM_MODEL := "res://assets/models/island/coconut_palm.glb"
+const FLOWER_TREE_MODEL := "res://assets/models/island/yellow_ipe.glb"
+const BOULDER_MODEL := "res://assets/models/island/mossy_boulder.glb"
 
 
 static func build(parent: Node3D, track: IslandTrack, seed_value: int) -> void:
@@ -229,30 +234,15 @@ static func _build_forest(parent: Node3D, track: IslandTrack, radius: float,
 
 	# Flowering trees: yellow ipê, purple quaresmeira and pink ipê.
 	for flower: Color in [Color("f2c418"), Color("9b4fc4"), Color("ef7fb0")]:
-		st = MeshKit.begin()
-		MeshKit.add(st, MeshKit.cylinder(0.3, 0.2, 6.5), _at(Vector3(0, 3.25, 0)), TRUNK)
-		MeshKit.add(st, MeshKit.sphere(2.3), _at(Vector3(0, 7.0, 0)), flower)
-		MeshKit.add(st, MeshKit.sphere(1.6), _at(Vector3(1.3, 6.4, 0.3)), flower.darkened(0.12))
-		MeshKit.add(st, MeshKit.sphere(1.5), _at(Vector3(-1.2, 6.6, -0.4)), flower.lightened(0.1))
-		_scatter_forest(parent, st.commit(), 24, track, radius, rng, 0.8, 1.2, false)
+		_scatter_forest(parent, ModelKit.mesh(FLOWER_TREE_MODEL, 9.3, TRUNK, flower), 24, track, radius,
+				rng, 0.8, 1.2, false)
 
 
 ## Plants along the forest edge, right next to the sand.
 static func _build_forest_edge(parent: Node3D, track: IslandTrack,
 		rng: RandomNumberGenerator) -> void:
-	# Coconut palms leaning out over the beach: one smooth, curved trunk.
-	var st := MeshKit.begin()
-	var trunk: Array[Vector3] = []
-	for j in 13:
-		var s := j / 12.0
-		trunk.append(Vector3(3.3 * s * s, 8.6 * s, 0))
-	var top: Vector3 = trunk[-1]
-	_tube(st, trunk, 0.25, 0.15, Color("8a6a45"))
-	_add_fronds(st, top, 8, 1.0, Color("4f9a36"))
-	for k in 3:
-		var a := TAU * k / 3.0
-		MeshKit.add(st, MeshKit.sphere(0.2, 6, 4),
-				_at(top + Vector3(cos(a) * 0.3, -0.35, sin(a) * 0.3)), Color("6b4a22"))
+	# Coconut palms leaning out over the beach (+X turns to the sea below).
+	var palm := ModelKit.mesh(PALM_MODEL, 9.5, Color("8a6a45"), Color("4f9a36"), Vector2.ZERO, 2.5)
 	var palms: Array[Transform3D] = []
 	for n in 170:
 		var i := rng.randi_range(0, IslandTrack.SAMPLES - 1)
@@ -262,10 +252,10 @@ static func _build_forest_edge(parent: Node3D, track: IslandTrack,
 		var lean := atan2(r.y, r.x) + rng.randf_range(-0.5, 0.5)
 		var basis := Basis(Vector3.UP, -lean).scaled(Vector3.ONE * rng.randf_range(0.8, 1.3))
 		palms.append(Transform3D(basis, _v3(p, track.ground_height(i, palm_lateral) - 0.1)))
-	_multimesh(parent, st.commit(), palms, false, rng)
+	_multimesh(parent, palm, palms, false, rng)
 
 	# Banana plants: big leaves on a short green stem.
-	st = MeshKit.begin()
+	var st := MeshKit.begin()
 	MeshKit.add(st, MeshKit.cylinder(0.22, 0.16, 2.6, 6), _at(Vector3(0, 1.3, 0)), Color("6f8f3a"))
 	for k in 6:
 		var a := TAU * k / 6.0 + 0.3
@@ -353,31 +343,6 @@ static func _scatter_edge(parent: Node3D, mesh: Mesh, count: int, track: IslandT
 	return transforms
 
 
-## A smooth tube along a path (palm trunks), tapering from `r0` to `r1`.
-static func _tube(st: SurfaceTool, path: Array[Vector3], r0: float, r1: float, color: Color,
-		radial := 10) -> void:
-	var rings := []
-	var last := path.size() - 1
-	for n in path.size():
-		var along := (path[mini(n + 1, last)] - path[maxi(n - 1, 0)]).normalized()
-		var u := along.cross(Vector3.FORWARD).normalized()
-		var v := along.cross(u)
-		var radius := lerpf(r0, r1, float(n) / last)
-		var ring := []
-		for k in radial + 1:
-			var a := TAU * k / radial
-			var out := u * cos(a) + v * sin(a)
-			ring.append([path[n] + out * radius, out])
-		rings.append(ring)
-	for n in last:
-		for k in radial:
-			for corner: Array in [[n, k], [n + 1, k], [n + 1, k + 1], [n, k], [n + 1, k + 1], [n, k + 1]]:
-				var point: Array = rings[corner[0]][corner[1]]
-				st.set_color(color)
-				st.set_normal(point[1])
-				st.add_vertex(point[0])
-
-
 static func _add_fronds(st: SurfaceTool, top: Vector3, count: int, length: float,
 		color: Color) -> void:
 	for k in count:
@@ -390,16 +355,12 @@ static func _add_fronds(st: SurfaceTool, top: Vector3, count: int, length: float
 				color if k % 2 == 0 else color.darkened(0.12))
 
 
+## A boulder 1.1 m tall and 2.6 x 2.2 m wide, centered, so it fills the circle
+## that `_add_rock_obstacle` blocks. Without moss, the cap is a darker stone.
 static func _boulder_mesh(mossy: bool) -> Mesh:
-	var st := MeshKit.begin()
 	var stone := Color("8a857c")
-	MeshKit.add(st, MeshKit.sphere(1.0, 7, 4), _at(Vector3(0, 0.3, 0), Vector3(1.3, 0.8, 1.0)), stone)
-	MeshKit.add(st, MeshKit.sphere(0.7, 6, 4), _at(Vector3(0.8, 0.2, 0.4), Vector3(1.0, 0.7, 1.1)),
-			stone.darkened(0.1))
-	if mossy:
-		MeshKit.add(st, MeshKit.sphere(0.9, 7, 3), _at(Vector3(-0.1, 0.75, 0), Vector3(1.2, 0.3, 0.9)),
-				Color("5c7f34"))
-	return st.commit()
+	return ModelKit.mesh(BOULDER_MODEL, 1.1, stone, Color("5c7f34") if mossy else stone.darkened(0.12),
+			Vector2(2.6, 2.2))
 
 
 # --- Beach and sea --------------------------------------------------------------
@@ -503,7 +464,6 @@ static func _build_start_line(parent: Node3D, track: IslandTrack) -> void:
 	# height of the sand right under it (front and back edges too, the line is
 	# on a slope), so no part of it sinks into the sand.
 	var st := MeshKit.begin()
-	var steps := 48
 	# Heights from the drawn sand mesh (straight between its profile points),
 	# not the smooth ground: where the two differ the mesh would cover the line.
 	var corner := func(lateral: float, along: float) -> Vector3:
@@ -512,20 +472,17 @@ static func _build_start_line(parent: Node3D, track: IslandTrack) -> void:
 				_profile_height(_beach_profile(track, i + 1), lateral))
 		height = maxf(height, track.ground_height_at(fposmod(along, IslandTrack.LAP_LENGTH), lateral))
 		return _v3(track.edge(0, lateral), height + 0.05) + forward * along
-	for n in steps:
-		var l0 := lerpf(left_edge, right_edge, float(n) / steps)
-		var l1 := lerpf(left_edge, right_edge, float(n + 1) / steps)
-		var u0 := float(n) / steps
-		var u1 := float(n + 1) / steps
-		var quad := [[corner.call(l0, -0.4), Vector2(u0, 0)], [corner.call(l1, -0.4), Vector2(u1, 0)],
-				[corner.call(l1, 0.4), Vector2(u1, 1)], [corner.call(l0, 0.4), Vector2(u0, 1)]]
-		for k: int in [0, 1, 2, 0, 2, 3]:
-			st.set_uv(quad[k][1])
-			st.set_normal(Vector3.UP)
-			st.add_vertex(quad[k][0])
-	var stripe_mat := _checker_material(int(width), 1)
-	stripe_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add_mesh(parent, st.commit(), stripe_mat, false)
+	# Two rows of squares about 1 m wide, 0.4 m deep.
+	var columns := maxi(int(width), 2)
+	for n in columns:
+		var l0 := lerpf(left_edge, right_edge, float(n) / columns)
+		var l1 := lerpf(left_edge, right_edge, float(n + 1) / columns)
+		for row in 2:
+			var a0 := -0.4 + 0.4 * row
+			var a1 := a0 + 0.4
+			checker_cell(st, [corner.call(l0, a0), corner.call(l1, a0), corner.call(l1, a1),
+					corner.call(l0, a1)], (n + row) % 2 == 1)
+	_add_mesh(parent, st.commit(), checker_material(), false)
 
 	# Banner on two posts, level, above the highest post.
 	var left_ground := track.ground_height(0, left_edge)
@@ -541,14 +498,12 @@ static func _build_start_line(parent: Node3D, track: IslandTrack) -> void:
 		post.position = _v3(track.edge(0, side[0]), side[1] + height / 2.0)
 		post.material_override = wood
 		parent.add_child(post)
-	var banner_mesh := BoxMesh.new()
-	banner_mesh.size = Vector3(width, 1.5, 0.15)
 	var banner := MeshInstance3D.new()
-	banner.mesh = banner_mesh
+	banner.mesh = checker_banner_mesh(Vector3(width, 1.5, 0.15), maxi(int(width / 0.75), 2), 2)
 	var middle := (left_edge + right_edge) / 2.0
 	banner.transform = Transform3D(Basis(right, Vector3.UP, right.cross(Vector3.UP)),
 			_v3(track.edge(0, middle), banner_y))
-	banner.material_override = _checker_material(int(width * 0.7), 2)
+	banner.material_override = checker_material()
 	parent.add_child(banner)
 
 # --- Helpers ------------------------------------------------------------
@@ -566,7 +521,9 @@ static func _multimesh(parent: Node3D, mesh: Mesh, transforms: Array[Transform3D
 		mm.set_instance_color(n, Color(shade, shade * rng.randf_range(0.97, 1.03), shade))
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = mm
-	instance.material_override = MeshKit.vertex_color_material()
+	# Textured models (ModelKit.textured) keep their own material.
+	if mesh.surface_get_material(0) == null:
+		instance.material_override = MeshKit.vertex_color_material()
 	if not shadows:
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.add_to_group("scenery_detail")
@@ -590,18 +547,46 @@ static func _ground_material() -> StandardMaterial3D:
 	return mat
 
 
-static func _checker_material(columns: int, rows: int) -> StandardMaterial3D:
-	var image := Image.create(maxi(columns, 2), rows, false, Image.FORMAT_RGB8)
-	for x in maxi(columns, 2):
-		for y in rows:
-			image.set_pixel(x, y, Color.WHITE if (x + y) % 2 == 0 else Color("1d1d22"))
-	var mat := StandardMaterial3D.new()
-	# Crisp squares up close, mipmaps far away: no shimmering or moiré.
-	image.generate_mipmaps()
-	mat.albedo_texture = ImageTexture.create_from_image(image)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
-	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+## The checkered banner of a start gate: a white block `size` big with black
+## squares on both faces, `columns` across and `rows` high. Built from vertex
+## colors, not a texture, so the squares stay sharp on every screen (a tiny
+## texture on a BoxMesh came out stretched and blurred on phones).
+static func checker_banner_mesh(size: Vector3, columns: int, rows: int) -> Mesh:
+	var st := MeshKit.begin()
+	var box := BoxMesh.new()
+	box.size = size
+	MeshKit.add(st, box, Transform3D.IDENTITY, Color.WHITE)
+	var cell := Vector2(size.x / columns, size.y / rows)
+	for side: float in [1.0, -1.0]:
+		var z := side * (size.z * 0.5 + 0.005)
+		for c in columns:
+			for r in rows:
+				if (c + r) % 2 == 0:
+					continue
+				var x0 := -size.x * 0.5 + c * cell.x
+				var y0 := -size.y * 0.5 + r * cell.y
+				var corners := [Vector3(x0, y0, z), Vector3(x0 + cell.x, y0, z),
+						Vector3(x0 + cell.x, y0 + cell.y, z), Vector3(x0, y0 + cell.y, z)]
+				for k: int in [0, 1, 2, 0, 2, 3]:
+					st.set_color(CHECKER_DARK)
+					st.set_normal(Vector3(0, 0, side))
+					st.add_vertex(corners[k])
+	return st.commit()
+
+
+## The material for the checkered banner and line: vertex colors, both sides.
+static func checker_material() -> StandardMaterial3D:
+	var mat := MeshKit.vertex_color_material()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return mat
+
+
+## One checker cell of a start line on the ground, dark or white.
+static func checker_cell(st: SurfaceTool, corners: Array, dark: bool) -> void:
+	for k: int in [0, 1, 2, 0, 2, 3]:
+		st.set_color(CHECKER_DARK if dark else Color.WHITE)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(corners[k])
 
 
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
@@ -634,11 +619,10 @@ static func _varied(p: Vector2, y: float, rng: RandomNumberGenerator, scale_min:
 	return Transform3D(tilt * Basis(Vector3.UP, rng.randf() * TAU).scaled(shape), _v3(p, y))
 
 
-## A boulder blocks a circle about the size of its two stones.
+## A boulder blocks a circle about its size (see `_boulder_mesh`).
 static func _add_rock_obstacle(track: IslandTrack, xform: Transform3D) -> void:
 	var size := xform.basis.get_scale()
-	var center := Vector2(xform.origin.x, xform.origin.z) \
-			+ Vector2(xform.basis.x.x, xform.basis.x.z) * 0.3
+	var center := Vector2(xform.origin.x, xform.origin.z)
 	# Height above the ground it stands on (jumps are measured from the ground).
 	track.add_obstacle(center, 1.2 * maxf(size.x, size.z), 1.0 * size.y)
 

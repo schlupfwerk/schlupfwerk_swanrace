@@ -1,6 +1,6 @@
 # Swan Race
 
-A light 3D racing game for Android, iOS and PC (Steam: Windows, Linux/Steam Deck and macOS), made with Godot by **Schlupfwerk**.
+A light 3D racing game for Android, iOS and PC (Windows and Linux), made with Godot by **Schlupfwerk**.
 Race as a swan through four kinds of terrain in a single run:
 
 1. **Downhill**: slide down a mountain at full speed
@@ -17,12 +17,12 @@ Janeiro, with more to come.
 
 - **Offline first**: plays fully offline against AI swans with their own
   personalities.
-- **No ads, no data collection.** Online leaderboards (Game Center, Google
-  Play Games and Steam) and multiplayer will be optional. What the game sends
+- **No ads, no data collection.** Online leaderboards (Game Center and Google
+  Play Games) and multiplayer will be optional. What the game sends
   and stores is listed in the [privacy audit](docs/privacy-audit.md).
 - **No paid items**: skins are earned by playing. The only purchase is an
   optional tip, which unlocks nothing.
-- **Your progress follows you** through your Google, Apple or Steam account.
+- **Your progress follows you** through your Google or Apple account (on PC the save stays on the computer).
 - **Family friendly.**
 
 ## Controls
@@ -42,7 +42,7 @@ whatever you use.
 
 ## Status
 
-🐣 **Version 1.0.2**: playable on Windows; Android build in testing (touch controls). We are still testing the
+🐣 **Version 1.1.0**: playable on Windows; Android build in testing (touch controls). We are still testing the
 first versions. Twelve maps (the
 Desert Island with ramps, Swiss Alps, Rio Seafront, Sidereal Circuit, São Paulo, German Forest, Tokyo,
 Great Wall of China, the Andes, Egypt, the Colosseum of Rome and Paris), each with its own cheerful music,
@@ -51,9 +51,15 @@ and big changes.
 
 ## Download
 
-**[Download for Windows](https://github.com/schlupfwerk/schlupfwerk_swanrace/releases/latest)**:
-free, no installation. Unzip it and open `SwanRace.exe`. Windows may show "Windows protected
-your PC" (SmartScreen): click **More info**, then **Run anyway**. Android, iOS and Steam: coming soon.
+**[Download for Windows and Linux](https://github.com/schlupfwerk/schlupfwerk_swanrace/releases/latest)**:
+free, no installation. On Windows, unzip it and open `SwanRace.exe`; Windows may show "Windows
+protected your PC" (SmartScreen): click **More info**, then **Run anyway**. On Linux (also the
+Steam Deck in desktop mode), extract the `.tar.gz` and run `SwanRace.x86_64`.
+
+- **Android:** in testing, waiting for the Google Play release.
+- **iPhone, iPad and Mac:** waiting for our organization account at Apple.
+- **Steam:** not planned. The game is free, and the Steam fee would be a cost with nothing to pay
+  it back ([ADR 0033](docs/adr/0033-pc-builds-on-github-no-steam.md)).
 
 ## Building
 
@@ -64,7 +70,7 @@ Requirements will be listed here as the project grows:
 - Godot 4.x (exact version to be pinned)
 - Android: Android SDK and JDK, as described in Godot's export docs
 - iOS: a Mac with Xcode
-- PC: Windows, Linux/SteamOS and macOS exports from Godot, published on Steam
+- PC: Windows and Linux exports from Godot, published on GitHub Releases
 
 ## Contributing
 
@@ -82,7 +88,7 @@ first.
 
 ## 🇧🇷 Português
 
-Jogo de corrida 3D leve para Android, iOS e PC (Steam), feito em Godot pela
+Jogo de corrida 3D leve para Android, iOS e PC (Windows e Linux), feito em Godot pela
 **Schlupfwerk**. Você corre como um cisne por quatro terrenos numa mesma
 corrida: **descida** de montanha, **corrida**, **nado** (com decolagem correndo
 sobre a água) e **voo** até a linha de chegada. As pistas são inspiradas na
@@ -94,7 +100,7 @@ Suíça, na Alemanha e no Rio de Janeiro.
   [auditoria de privacidade](docs/privacy-audit.md).
 - **Sem itens pagos:** as skins são ganhas jogando. A única compra é uma
   gorjeta opcional, que não libera nada.
-- O progresso acompanha você pela sua conta Google, Apple ou Steam.
+- O progresso acompanha você pela sua conta Google ou Apple (no PC, o save fica no computador).
 - Jogue com toque, teclado ou controle (Xbox, PlayStation e controles
   Bluetooth genéricos, inclusive no celular), trocando quando quiser.
 - Feito para **toda a família**.

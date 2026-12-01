@@ -1,10 +1,10 @@
 
-# Builds the Windows version of the game from tagged source and attaches
-# it to the GitHub release. Runs on every version tag (v0.0.6-alpha, v1.0.0...)
-# or manually from the Actions tab (then the zip is only kept as an artifact).
+# Builds the Windows and Linux versions of the game from tagged source and
+# attaches them to the GitHub release (no Steam, ADR 0033). Runs on every version tag (v0.0.6-alpha, v1.0.0...)
+# or manually from the Actions tab (then the packages are only kept as artifacts).
 # Code signing will be added between export and package.
 
-name: Release (Windows)
+name: Release (Windows and Linux)
 
 on:
   push:
@@ -92,5 +92,76 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == *alpha* || "$GITHUB_REF_NAME" == *beta* ]]; then prerelease="--prerelease"; fi
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 \
             || gh release create "$GITHUB_REF_NAME" $prerelease --verify-tag \
-                 --title "Swan Race ${VERSION}" --notes "Windows build of Swan Race ${VERSION}. See the README for how to run it."
+                 --title "Swan Race ${VERSION}" --notes "Windows and Linux builds of Swan Race ${VERSION}. See the README for how to run them."
           gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+
+  linux:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the tagged source
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          # The build number is the commit count, so the whole history is needed.
+          fetch-depth: 0
+
+      # Only publish releases from commits that belong to main.
+      - name: Verify release source
+        if: github.ref_type == 'tag'
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - name: Install Godot and the Linux export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl -sSL -o "$RUNNER_TEMP/godot.zip" "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          curl -sSL -o "$RUNNER_TEMP/templates.tpz" "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          templates="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates"
+          unzip -q -j "$RUNNER_TEMP/templates.tpz" "templates/version.txt" \
+            "templates/linux_release.x86_64" -d "$templates"
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Import the project
+        run: '"$GODOT" --headless --path . --import'
+
+      - name: Export the game
+        run: |
+          mkdir -p builds/linux
+          "$GODOT" --headless --path . --export-release "Linux" builds/linux/SwanRace.x86_64
+          test -s builds/linux/SwanRace.x86_64
+
+      - name: Package the tar.gz
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then version="${GITHUB_REF_NAME#v}"; else version="dev-${GITHUB_SHA::7}"; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          cp LICENSE LICENSE-EXCEPTION.md ASSETS_LICENSE.md TRADEMARKS.md builds/linux/
+          build=$(printf "%05d" "$(git rev-list --count HEAD)")
+          built_on=$(TZ=America/Sao_Paulo date +%d/%m/%Y)
+          sed -e "s/{VERSION}/${version}/g" -e "s/{BUILD}/${build}/g" -e "s|{DATE}|${built_on}|g" \
+            dist/linux/LEIA-ME.txt > builds/linux/LEIA-ME.txt
+          chmod +x builds/linux/SwanRace.x86_64
+          tar -czf "builds/SwanRace-${version}-linux-x64.tar.gz" -C builds/linux .
+          echo "TGZ=builds/SwanRace-${version}-linux-x64.tar.gz" >> "$GITHUB_ENV"
+
+      - name: Keep the tar.gz as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SwanRace-${{ env.VERSION }}-linux-x64
+          path: ${{ env.TGZ }}
+
+      - name: Attach the tar.gz to the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          if [[ "$GITHUB_REF_NAME" == *alpha* || "$GITHUB_REF_NAME" == *beta* ]]; then prerelease="--prerelease"; fi
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" $prerelease --verify-tag \
+                 --title "Swan Race ${VERSION}" --notes "Windows and Linux builds of Swan Race ${VERSION}. See the README for how to run them."
+          gh release upload "$GITHUB_REF_NAME" "$TGZ" --clobber

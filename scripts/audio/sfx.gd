@@ -1,7 +1,12 @@
 class_name Sfx
 extends RefCounted
-## Simple sound effects synthesized in code, so the prototype needs no audio
-## files. Final sounds can replace these later (credit them in assets/CREDITS.md).
+## Sound effects. Each one plays a recorded file from assets/sfx/ when there is
+## one (names in assets/sfx/README.md) and otherwise a sound synthesized in
+## code, so recorded sounds can replace the synthesized ones one at a time.
+
+## Folder of the recorded sounds, and the formats looked for, in this order.
+const RECORDED_DIR := "res://assets/sfx/"
+const RECORDED_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
 
 const RATE := 22050
 ## Frames copied from the start of a looping sound to just after its loop end.
@@ -33,15 +38,47 @@ static func load_loop(path: String) -> AudioStreamWAV:
 	return stream
 
 
+## The recorded sound `<name>.ogg` (or .wav, .mp3) in RECORDED_DIR, or null
+## when there is none. A looping sound plays over and over from its start.
+static func _recorded(sound_name: String, loop := false) -> AudioStream:
+	var key := "file:" + sound_name
+	if not _cache.has(key):
+		var stream: AudioStream = null
+		for extension in RECORDED_EXTENSIONS:
+			var path := "%s%s.%s" % [RECORDED_DIR, sound_name, extension]
+			if ResourceLoader.exists(path):
+				stream = load(path)
+				break
+		if stream and loop:
+			if stream is AudioStreamOggVorbis:
+				(stream as AudioStreamOggVorbis).loop = true
+			elif stream is AudioStreamMP3:
+				(stream as AudioStreamMP3).loop = true
+			elif stream is AudioStreamWAV:
+				var wav := stream as AudioStreamWAV
+				if wav.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+					wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+					wav.loop_begin = 0
+					wav.loop_end = int(wav.get_length() * wav.mix_rate)
+		_cache[key] = stream
+	return _cache[key]
+
+
 ## Steps on sand: a crunch of tiny grains over a soft thud. Four takes,
 ## picked at random with small pitch and volume changes, so no two match.
+## Recorded takes (step_1 to step_4, any of them) replace all four.
 static func footsteps() -> AudioStreamRandomizer:
 	if not _cache.has("footsteps"):
 		var randomizer := AudioStreamRandomizer.new()
 		randomizer.random_pitch = 1.12
 		randomizer.random_volume_offset_db = 2.0
 		for take in 4:
-			randomizer.add_stream(-1, _sand_step(take))
+			var recorded := _recorded("step_%d" % (take + 1))
+			if recorded:
+				randomizer.add_stream(-1, recorded)
+		if randomizer.streams_count == 0:
+			for take in 4:
+				randomizer.add_stream(-1, _sand_step(take))
 		_cache["footsteps"] = randomizer
 	return _cache["footsteps"]
 
@@ -69,7 +106,10 @@ static func _sand_step(take: int) -> AudioStreamWAV:
 
 
 ## Jump: a quick wing whoosh rising in pitch plus a light "boing".
-static func jump() -> AudioStreamWAV:
+static func jump() -> AudioStream:
+	var recorded := _recorded("jump")
+	if recorded:
+		return recorded
 	if not _cache.has("jump"):
 		_cache["jump"] = _render(0.3, func(t: float, state: Dictionary) -> float:
 			var envelope := minf(t / 0.02, 1.0) * exp(-t * 9.0)
@@ -81,7 +121,10 @@ static func jump() -> AudioStreamWAV:
 
 
 ## Landing: a deeper thud with a puff of sand.
-static func land() -> AudioStreamWAV:
+static func land() -> AudioStream:
+	var recorded := _recorded("land")
+	if recorded:
+		return recorded
 	if not _cache.has("land"):
 		_cache["land"] = _render(0.22, func(t: float, state: Dictionary) -> float:
 			var envelope := minf(t / 0.004, 1.0) * exp(-t * 18.0)
@@ -109,7 +152,10 @@ static func _render(duration: float, sample: Callable) -> AudioStreamWAV:
 
 
 ## Small dog: two quick barks ("au au").
-static func bark() -> AudioStreamWAV:
+static func bark() -> AudioStream:
+	var recorded := _recorded("bark")
+	if recorded:
+		return recorded
 	if not _cache.has("bark"):
 		_cache["bark"] = _render(0.42, func(t: float, state: Dictionary) -> float:
 			var local := fmod(t, 0.22)
@@ -125,7 +171,10 @@ static func bark() -> AudioStreamWAV:
 
 
 ## Cat: a rising and falling "mee-ow" with a little vibrato.
-static func meow() -> AudioStreamWAV:
+static func meow() -> AudioStream:
+	var recorded := _recorded("meow")
+	if recorded:
+		return recorded
 	if not _cache.has("meow"):
 		_cache["meow"] = _render(0.7, func(t: float, state: Dictionary) -> float:
 			var u := t / 0.7
@@ -143,7 +192,10 @@ static func meow() -> AudioStreamWAV:
 
 ## A crowd going wild: a roar of many voices ("waaah") that swells and fades,
 ## with hand claps and whistles scattered through it.
-static func crowd_cheer() -> AudioStreamWAV:
+static func crowd_cheer() -> AudioStream:
+	var recorded := _recorded("crowd_cheer")
+	if recorded:
+		return recorded
 	if not _cache.has("crowd_cheer"):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 80
@@ -180,7 +232,10 @@ static func crowd_cheer() -> AudioStreamWAV:
 
 
 ## The murmur of a crowd waiting, looped (soft, always on at the Colosseum).
-static func crowd_murmur() -> AudioStreamWAV:
+static func crowd_murmur() -> AudioStream:
+	var recorded := _recorded("crowd_murmur", true)
+	if recorded:
+		return recorded
 	if not _cache.has("crowd_murmur"):
 		var stream := _render(6.0, func(t: float, state: Dictionary) -> float:
 			var noise := randf_range(-1.0, 1.0)
@@ -196,7 +251,10 @@ static func crowd_murmur() -> AudioStreamWAV:
 
 ## Temple bell: a soft strike and a long, shimmering ring of inharmonic
 ## partials (a bronze bell), fading over a few seconds.
-static func temple_bell() -> AudioStreamWAV:
+static func temple_bell() -> AudioStream:
+	var recorded := _recorded("temple_bell")
+	if recorded:
+		return recorded
 	if not _cache.has("temple_bell"):
 		_cache["temple_bell"] = _render(4.0, func(t: float, _state: Dictionary) -> float:
 			var base := 220.0
@@ -212,7 +270,10 @@ static func temple_bell() -> AudioStreamWAV:
 
 
 ## Cow: a long, low "mmmooo" that opens up and sinks at the end.
-static func moo() -> AudioStreamWAV:
+static func moo() -> AudioStream:
+	var recorded := _recorded("moo")
+	if recorded:
+		return recorded
 	if not _cache.has("moo"):
 		_cache["moo"] = _render(1.6, func(t: float, state: Dictionary) -> float:
 			var u := t / 1.6
@@ -230,7 +291,10 @@ static func moo() -> AudioStreamWAV:
 
 
 ## Start light beep: a short "tu" (ready) or the long, higher "tuuuu" (go).
-static func start_beep(go: bool) -> AudioStreamWAV:
+static func start_beep(go: bool) -> AudioStream:
+	var recorded := _recorded("start_go" if go else "start_beep")
+	if recorded:
+		return recorded
 	var key := "beep_go" if go else "beep"
 	if not _cache.has(key):
 		var length := 0.9 if go else 0.2
@@ -245,7 +309,10 @@ static func start_beep(go: bool) -> AudioStreamWAV:
 
 
 ## Losing jingle: "wah... wah... wah-waaah", sliding down.
-static func lose() -> AudioStreamWAV:
+static func lose() -> AudioStream:
+	var recorded := _recorded("lose")
+	if recorded:
+		return recorded
 	if not _cache.has("lose"):
 		var notes := [[0.0, 0.32, 392.0], [0.36, 0.32, 370.0], [0.72, 0.32, 349.2], [1.08, 0.9, 329.6]]
 		_cache["lose"] = _render(2.0, func(t: float, state: Dictionary) -> float:
@@ -268,7 +335,10 @@ static func lose() -> AudioStreamWAV:
 
 
 ## A bubble popping: a tiny rising "blip".
-static func pop() -> AudioStreamWAV:
+static func pop() -> AudioStream:
+	var recorded := _recorded("pop")
+	if recorded:
+		return recorded
 	if not _cache.has("pop"):
 		_cache["pop"] = _render(0.08, func(t: float, state: Dictionary) -> float:
 			state.phase = state.get("phase", 0.0) + TAU * lerpf(500.0, 1600.0, t / 0.08) / RATE
@@ -277,7 +347,10 @@ static func pop() -> AudioStreamWAV:
 
 
 ## Referee whistle at the finish line: two seconds of a trilling pea whistle.
-static func whistle() -> AudioStreamWAV:
+static func whistle() -> AudioStream:
+	var recorded := _recorded("whistle")
+	if recorded:
+		return recorded
 	if not _cache.has("whistle"):
 		_cache["whistle"] = _render(2.0, func(t: float, state: Dictionary) -> float:
 			# The pea makes the pitch and the volume flutter quickly.
@@ -291,7 +364,10 @@ static func whistle() -> AudioStreamWAV:
 
 
 ## Swan horn: a cartoon nasal "honk" (a bit trumpet, a bit duck).
-static func honk() -> AudioStreamWAV:
+static func honk() -> AudioStream:
+	var recorded := _recorded("honk")
+	if recorded:
+		return recorded
 	if not _cache.has("honk"):
 		_cache["honk"] = _render(0.42, func(t: float, state: Dictionary) -> float:
 			# Two quick honks, the second a little lower.
@@ -312,7 +388,10 @@ static func honk() -> AudioStreamWAV:
 
 ## A long, falling scream: the honk's reedy voice sliding down in pitch,
 ## wobbling, fading away as the swan drops into space.
-static func scream() -> AudioStreamWAV:
+static func scream() -> AudioStream:
+	var recorded := _recorded("scream")
+	if recorded:
+		return recorded
 	if not _cache.has("scream"):
 		_cache["scream"] = _render(2.4, func(t: float, state: Dictionary) -> float:
 			var pitch := lerpf(780.0, 230.0, pow(t / 2.4, 0.7)) * (1.0 + 0.04 * sin(t * 38.0))
@@ -325,7 +404,10 @@ static func scream() -> AudioStreamWAV:
 
 
 ## Gentle waves on the beach: a slow swell of soft noise, looped.
-static func waves() -> AudioStreamWAV:
+static func waves() -> AudioStream:
+	var recorded := _recorded("waves", true)
+	if recorded:
+		return recorded
 	if not _cache.has("waves"):
 		var stream := _render(8.0, func(t: float, state: Dictionary) -> float:
 			# Two overlapping swells, so the loop never sounds like one wave.

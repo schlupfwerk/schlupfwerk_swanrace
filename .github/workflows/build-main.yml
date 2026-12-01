@@ -121,6 +121,8 @@ jobs:
             (cd "$dir" && zip -q -9 -r "$OLDPWD/$pkg/windows/SwanRace-${VERSION}-windows-${arch}.zip" .)
           done
           cp $licenses builds/linux/
+          sed -e "s/{VERSION}/${VERSION%-build*}/g" -e "s/{BUILD}/${VERSION##*-build}/g" \
+            -e "s|{DATE}|${built_on}|g" dist/linux/LEIA-ME.txt > builds/linux/LEIA-ME.txt
           tar -czf "$pkg/linux/SwanRace-${VERSION}-linux-x64.tar.gz" -C builds/linux .
           cp builds/android/SwanRace.apk "$pkg/android/SwanRace-${VERSION}.apk"
           cp builds/android/swan_race.aab "$pkg/android/SwanRace-${VERSION}.aab"

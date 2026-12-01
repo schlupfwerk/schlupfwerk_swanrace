@@ -55,6 +55,13 @@ var _land_player := _make_player(-4.0)
 var _bump_player := _make_player(-2.0)
 var _stun := 0.0
 var _recover_heading := 0.0
+## Seconds left in which walls can't daze this swan again (CourseRules): after
+## a wall daze it rides along the wall out of the curve instead of hitting it
+## over and over.
+var wall_grace := 0.0
+## Touching a course's side wall or fence this tick (CourseRules): it loses
+## speed only when it reaches the wall, not every tick it rides along it.
+var on_wall := false
 var _render_ground := 0.0
 var _drown := 0.0
 var _respawn_position := Vector3.ZERO
@@ -64,6 +71,9 @@ var _pet_player := _make_player(-6.0)
 var _pet_timer := 3.0
 var _horn_player := _make_player(-2.0)
 var _horn_cooldown := 0.0
+## The pet's answer to the horn, and the seconds until it plays.
+var _pet_answer: AudioStream
+var _pet_answer_in := 0.0
 var _lose_player := AudioStreamPlayer.new()
 var _drown_bubbles := DrownBubbles.new()
 ## Falling into space instead of drowning (same timer and comeback).
@@ -119,6 +129,7 @@ func _process(delta: float) -> void:
 	while _accumulator >= TICK:
 		_previous_position = motor.position
 		_previous_heading = motor.heading
+		wall_grace = maxf(wall_grace - TICK, 0.0)
 		if _drown > 0.0:
 			_drown -= TICK
 			intent.reset()
@@ -269,7 +280,7 @@ func _respawn() -> void:
 
 ## A pet in the bag makes noise now and then (and when the swan bumps).
 func _update_pet(delta: float) -> void:
-	var sound: AudioStreamWAV = null
+	var sound: AudioStream = null
 	if look.is_wearing("dog_bag"):
 		sound = Sfx.bark()
 	elif look.is_wearing("cat_bag"):
@@ -284,22 +295,35 @@ func _update_pet(delta: float) -> void:
 		_pet_player.play()
 
 
-## Horn button: the swan honks, or the pet in the bag barks or meows.
+## Horn button: the swan always honks; a pet in the bag answers right after,
+## barking or meowing.
 func _update_horn(delta: float) -> void:
 	_horn_cooldown -= delta
+	if _pet_answer:
+		_pet_answer_in -= delta
+		if _pet_answer_in <= 0.0:
+			_pet_player.stream = _pet_answer
+			_pet_player.pitch_scale = randf_range(0.92, 1.08)
+			_pet_player.play()
+			_pet_answer = null
 	var pressed := brain is PlayerInput and controls_enabled and Input.is_action_just_pressed("horn")
 	if not pressed or _horn_cooldown > 0.0:
 		return
 	_horn_cooldown = 0.35
-	if look.is_wearing("dog_bag"):
-		_horn_player.stream = Sfx.bark()
-	elif look.is_wearing("cat_bag"):
-		_horn_player.stream = Sfx.meow()
-	else:
-		_horn_player.stream = Sfx.honk()
-		model.honk()
+	_horn_player.stream = Sfx.honk()
 	_horn_player.pitch_scale = randf_range(0.96, 1.04)
 	_horn_player.play()
+	model.honk()
+	var answer: AudioStream = null
+	if look.is_wearing("dog_bag"):
+		answer = Sfx.bark()
+	elif look.is_wearing("cat_bag"):
+		answer = Sfx.meow()
+	if answer:
+		_pet_answer = answer
+		_pet_answer_in = _horn_player.stream.get_length() * 0.8
+		# Not on top of its own chatter: the next one waits a few seconds.
+		_pet_timer = maxf(_pet_timer, 4.0)
 
 
 ## The face fits the moment: dizzy, crying, surprised, determined, laughing.

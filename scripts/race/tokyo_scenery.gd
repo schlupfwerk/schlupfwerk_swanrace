@@ -18,6 +18,8 @@ const VERMILION := Color("d9452b")
 const BLACK := Color("1d1d22")
 const BAMBOO := Color("b8b06a")
 const BLOSSOM := [Color("f7c6d4"), Color("f2b2c6"), Color("fbd9e3")]
+## Stone lantern made with Meshy (ModelKit, ADR 0025).
+const LANTERN_MODEL := "res://assets/models/tokyo/stone_lantern.glb"
 const LANTERN := Color("e0402c")
 const REACH := 60.0
 ## Houses stand this far out from the edge of the street.
@@ -150,15 +152,27 @@ static func _cherry_mesh(blossom: Color) -> Mesh:
 	return MeshKit.finish(st)
 
 
+## A stone lantern (tōrō), 2 m tall (Meshy model, ModelKit), its windows lit:
+## the faces set back inside the light box (1.08 to 1.4 m up) glow warm.
 static func _stone_lantern_mesh() -> Mesh:
-	var st := MeshKit.begin()
 	var grey := Color("9c988f")
-	MeshKit.add(st, MeshKit.cylinder(0.35, 0.4, 0.25, 8), _at(Vector3(0, 0.12, 0)), grey)
-	MeshKit.add(st, MeshKit.cylinder(0.12, 0.12, 0.8, 8), _at(Vector3(0, 0.65, 0)), grey)
-	_box(st, Vector3(0.55, 0.45, 0.55), Vector3(0, 1.28, 0), grey)
-	_box(st, Vector3(0.3, 0.25, 0.6), Vector3(0, 1.3, 0), Color("ffd98a"))
-	MeshKit.add(st, MeshKit.cylinder(0.55, 0.05, 0.4, 6), _at(Vector3(0, 1.7, 0)), grey)
-	return MeshKit.finish(st)
+	var arrays := ModelKit.mesh(LANTERN_MODEL, 2.0, grey, grey.lightened(0.06)).surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var outer := 0.0
+	for v in vertices:
+		if v.y > 1.08 and v.y < 1.4:
+			outer = maxf(outer, maxf(absf(v.x), absf(v.z)))
+	for i in vertices.size():
+		var v := vertices[i]
+		if v.y > 1.12 and v.y < 1.36 and absf(normals[i].y) < 0.5 \
+				and maxf(absf(v.x), absf(v.z)) < outer * 0.85:
+			colors[i] = Color("ffd98a")
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## Cherry trees between the fence and the houses, and stone lanterns by the fence.

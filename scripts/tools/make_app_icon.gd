@@ -4,6 +4,7 @@ extends SceneTree
 ## the top of the shell like a hat. Pixel art on a 32x32 grid, scaled up with
 ## no smoothing. Writes the PNGs to assets/icon/:
 ##   - icon_1024.png: the full icon (iOS App Store, the project icon);
+##   - icon_512.png: the same at 512x512, the Google Play Console store icon;
 ##   - android_main_192.png: the legacy Android launcher icon;
 ##   - android_foreground_432.png, android_background_432.png and
 ##     android_monochrome_432.png: the Android adaptive icon layers (the art
@@ -45,6 +46,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
 	# Full icon: sky background, the art filling most of it.
 	_compose(art, 1024, 28, true).save_png(OUT + "icon_1024.png")
+	_compose(art, 512, 14, true).save_png(OUT + "icon_512.png")
 	_compose(art, 192, 5, true).save_png(OUT + "android_main_192.png")
 	# Adaptive layers: the art small enough for the safe zone.
 	_compose(art, 432, 8, false).save_png(OUT + "android_foreground_432.png")
