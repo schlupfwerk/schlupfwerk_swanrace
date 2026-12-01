@@ -1,0 +1,46 @@
+SWAN RACE - {VERSION} (Linux)
+Schlupfwerk - https://schlupfwerk.com
+
+PORTUGUÊS
+---------
+Como jogar: extraia o .tar.gz e abra o SwanRace.x86_64 (no terminal:
+./SwanRace.x86_64). Não precisa instalar. Se não abrir, dê permissão de
+execução: chmod +x SwanRace.x86_64
+
+No Steam Deck: no modo desktop, extraia e abra o SwanRace.x86_64 (ou
+adicione-o ao Steam como "jogo não Steam" para jogar no modo de jogo).
+Precisa de uma placa de vídeo com Vulkan.
+
+Controles: teclado (WASD ou setas, Espaço pula, Shift turbo, H buzina,
+M liga/desliga o som) ou controle de Xbox/PlayStation.
+
+O jogo é totalmente gratuito, sem anúncios e sem compras. Ainda estamos
+testando as primeiras versões: espere bugs e mudanças. O progresso fica salvo em
+~/.local/share/godot/app_userdata/Swan Race
+
+Código-fonte (GPLv3): https://github.com/schlupfwerk/schlupfwerk_swanrace
+Achou um bug? Abra uma issue no GitHub ou escreva para contact@schlupfwerk.com
+
+ENGLISH
+-------
+How to play: extract the .tar.gz and open SwanRace.x86_64 (in a terminal:
+./SwanRace.x86_64). No installation needed. If it does not start, make it
+executable: chmod +x SwanRace.x86_64
+
+On the Steam Deck: in desktop mode, extract and open SwanRace.x86_64 (or add
+it to Steam as a "non-Steam game" to play it in game mode).
+Needs a graphics card with Vulkan.
+
+Controls: keyboard (WASD or arrows, Space jumps, Shift turbo, H horn,
+M sound on/off) or an Xbox/PlayStation controller.
+
+The game is completely free, with no ads and no purchases. We are still
+testing the first versions: expect bugs and changes. Progress is saved in
+~/.local/share/godot/app_userdata/Swan Race
+
+Source code (GPLv3): https://github.com/schlupfwerk/schlupfwerk_swanrace
+Found a bug? Open an issue on GitHub or write to contact@schlupfwerk.com
+
+--
+Versão / Version: {VERSION} (build {BUILD})
+Gerado em / Built on: {DATE}

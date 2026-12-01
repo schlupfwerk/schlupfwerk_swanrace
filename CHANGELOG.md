@@ -40,6 +40,14 @@ released.
 - Swans no longer get stuck on the walls of the German Forest, Paris and Tokyo.
 - Sidereal Circuit planets no longer show through the character picker.
 
+### Build and distribution
+
+- Each release on GitHub now has a Linux build too (`.tar.gz`, x64; it also runs on the Steam Deck),
+  next to the Windows one, each with its own readme.
+- No Steam: the game is free and the Steam fee would only be a cost (ADR 0033). PC versions are on
+  GitHub Releases; Android is in testing, waiting for the Google Play release; iPhone, iPad and Mac
+  are waiting for the organization account at Apple.
+
 ## [1.0.3] - not yet tagged
 
 ### Changed

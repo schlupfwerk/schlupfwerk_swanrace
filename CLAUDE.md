@@ -3,7 +3,7 @@
 Contexto para o Claude Code. Leia antes de qualquer tarefa.
 
 ## Visão geral
-Jogo de **corrida 3D leve para Android, iOS e PC (Steam)**, feito pela **Schlupfwerk**, um estúdio
+Jogo de **corrida 3D leve para Android, iOS e PC (Windows e Linux)**, feito pela **Schlupfwerk**, um estúdio
 indie brasileiro (mantenedor: Manuel Bravo, GitHub @Bravodin). Público: **toda a família**,
 incluindo crianças. "Swan Race" é o nome oficial do jogo.
 
@@ -24,18 +24,19 @@ Inspiração de formato: corridas no estilo Chocobo Racing, mas com identidade p
   único repositório. **Não há código em Kotlin nem em Swift.** Código nativo só entra,
   se um dia for preciso, por plugins (Game Center, Play Games, compras).
 - **Renderer: Forward+ no PC, Mobile nos celulares** (ADR 0016). Mudança visual se confere nos dois: `--rendering-method mobile` roda o Mobile no PC.
-- **Plataformas:** Android, iOS e, no Steam, Windows, Linux/SteamOS (Steam Deck,
-  build nativo, mirando "Steam Deck Verified") e macOS. Todas saem do mesmo projeto,
-  só muda o preset de exportação. Não há versão para navegador. O foco continua sendo
-  o celular. **Foco atual: Android, Windows e Linux.** Já há um Mac (o Mac mini de build), mas iOS e
-  macOS só andam quando a conta de organização na Apple for aprovada.
+- **Plataformas (ADR 0033):** Android, iOS, macOS e, no PC, **Windows e Linux** (build nativo, que também
+  roda no Steam Deck), publicados no **GitHub Releases**. **Sem Steam:** o jogo é grátis e a taxa do
+  Steam Direct (~R$ 500) seria só custo. Todas saem do mesmo projeto, só muda o preset de exportação.
+  Não há versão para navegador. O foco continua sendo o celular. **Android:** em teste, aguardando a
+  publicação na Google Play. **iOS e macOS:** aguardando a conta de organização na Apple (já há um
+  Mac, o Mac mini de build).
 - **Offline primeiro:** o jogo inteiro funciona sem internet, contra bots.
-- **Sem anúncios e sem coleta de dados.** Placares e conquistas (Game Center,
-  Google Play Games e Steam) e o multiplayer são **opcionais** e vêm depois.
+- **Sem anúncios e sem coleta de dados.** Placares e conquistas (Game Center e
+  Google Play Games) e o multiplayer são **opcionais** e vêm depois.
 - **Sem itens pagos.** Skins e cosméticos são **ganhos jogando**. A única compra é
   uma **gorjeta** opcional, que não libera nada.
 - **Save na nuvem pela conta da própria plataforma** (sem servidor nosso): Google
-  Play Games no Android, iCloud/Game Center no iOS/macOS, Steam Cloud no Steam.
+  Play Games no Android, iCloud/Game Center no iOS/macOS; no PC o save fica no computador.
   Trocar de aparelho dentro do mesmo ecossistema mantém o progresso; entre
   ecossistemas (ex.: Android → iPhone) não. Conta unificada: adiada (ADR 0014).
 - **Público infantil:** sem chat aberto e sem links externos sem uma verificação para os pais.
@@ -426,10 +427,9 @@ descida:
 - **Física arcade e determinística**, escrita à mão (posição, velocidade, altura).
   Evite depender do motor de física para o movimento do cisne.
 - **Serviços das plataformas por trás de uma camada intermediária**, com
-  implementações para iOS, Android, Steam e uma falsa para testes no PC:
-  - `Services`: placar, conquistas e save na nuvem (Game Center / Play Games / Steamworks)
-  - `Store`: só a gorjeta (StoreKit / Google Play Billing / Steam)
-  - Steam via plugin **GodotSteam** (GDExtension). Sem DRM obrigatório do Steam.
+  implementações para iOS, Android e uma falsa para testes no PC:
+  - `Services`: placar, conquistas e save na nuvem (Game Center / Play Games)
+  - `Store`: só a gorjeta (StoreKit / Google Play Billing)
 - **Personalização por dados (ADR 0015):** `SwanLook` guarda apelido, estilo e cores
   das penas, cor das patas e acessórios usados (`id → cor`). As penas usam um shader
   (`shaders/feather.gdshader`) com cor sólida ou gradiente vertical; os acessórios são
@@ -492,7 +492,7 @@ O protótipo é feito e testado **no Windows**, com teclado e controles de Xbox 
 6. **Android (Samsung S23):** botões de toque com o texto mudando conforme o terreno e
    inclinação opcional com calibração.
 
-iOS fica para quando houver um Mac; o Steam, para depois do protótipo.
+iOS fica para quando a conta de organização na Apple for aprovada.
 
 Critério de sucesso: **é divertido nos primeiros 30 segundos?**
 
@@ -533,9 +533,7 @@ Godot: as versões exatas do SDK e do JDK podem mudar.
 compilado e enviado ao TestFlight. No futuro, isso pode rodar no GitHub Actions
 (runners macOS são gratuitos para repositórios públicos).
 
-**Steam (depois):** conta no Steamworks e pagamento da taxa do Steam Direct (confira o
-valor atual). A Godot exporta para Windows/Linux; o upload é feito com o SteamPipe.
-O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
+**Steam:** fora dos planos (ADR 0033). PC só pelo GitHub Releases.
 
 ## Logs
 - O jogo guarda até **1000** arquivos de log (`debug/file_logging/max_log_files`), em
@@ -587,7 +585,7 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   tipo novo com mais de ~5 MB, adicione a extensão ao LFS. Nenhum arquivo acima de 100 MB.
 - **Builds exportados** (APK, AAB, executáveis) vão para a pasta `builds/` (ignorada)
   e são publicados no GitHub Releases, nunca commitados.
-- **Build para Windows** (enquanto o jogo não está na Steam): preset "Windows Desktop" em
+- **Build para Windows e Linux** (GitHub Releases, sem Steam): preset "Windows Desktop" em
   `export_presets.cfg` (x86_64, pck embutido, nome/empresa no .exe). Templates de exportação do
   Godot da mesma versão em `%APPDATA%\Godot\export_templates\<versão>.stable`. Exportar com
   `godot --headless --path . --export-release "Windows Desktop" builds/windows/SwanRace.exe`,
@@ -596,9 +594,11 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   `v<versão>` (desde a 1.0.0; builds de teste usam `-alpha`/`-beta` e saem como pré-lançamento) no
   commit de onde saiu o build. O site aponta para
   `releases/latest`.
-  Automático: `.github/workflows/release-windows.yml` faz tudo isso num runner Windows a cada tag
-  `v*` (alpha/beta viram pré-lançamento) e anexa o zip ao release; o LEIA-ME fica em
-  `dist/windows/LEIA-ME.txt` (`{VERSION}` vem da tag). A assinatura entra como um passo entre o
+  Automático: `.github/workflows/release-windows.yml` faz tudo isso a cada tag `v*` (alpha/beta viram
+  pré-lançamento): o Windows num runner Windows e o Linux (tar.gz, preset "Linux", com
+  `dist/linux/LEIA-ME.txt`) num runner Ubuntu, ambos do GitHub, e anexa os pacotes ao release; o LEIA-ME do Windows fica em
+  `dist/windows/LEIA-ME.txt` (`{VERSION}` vem da tag). O build da main no Mac mini usa os mesmos
+  LEIA-ME. A assinatura entra como um passo entre o
   export e o zip.
 - **Build de cada commit na main** (`.github/workflows/build-main.yml`): roda num runner
   self-hosted, o **Mac mini de build** da rede de casa (label `swanrace-build`), e gera Windows
@@ -610,7 +610,7 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   do repositório. **Nunca** adicione gatilho `pull_request` nesse workflow: o repositório é
   público e o runner tem as chaves.
 - **Presets de PC:** "Windows Desktop" (x86_64), "Windows Desktop x86_32" e "Linux" (x86_64,
-  para Steam/Steam Deck). **iOS:** preset "iOS" (bundle `com.schlupfwerk.swanrace`, iOS 15.0+,
+  também roda no Steam Deck). **iOS:** preset "iOS" (bundle `com.schlupfwerk.swanrace`, iOS 15.0+,
   só exporta o projeto do Xcode); falta o Team ID, o certificado e o profile da organização na
   Apple, e o número do build do iOS no plugin `build_info`.
 - **Assinatura do .exe:** ainda sem assinatura (o Windows mostra o SmartScreen).
