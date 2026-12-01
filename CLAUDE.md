@@ -185,8 +185,10 @@ prioridade.
   1–2 s no S23; Tóquio, Rio e Muralha levam 20–26 s lá). Até ele ficar pronto, o drone olha o céu
   azul acima do horizonte (não o chão marrom do céu). O nome do mapa aparece no canto inferior direito
   (só na aba Correr). O drone mira na altura real do terreno. Cada mapa traz o próprio céu e sol; o
-  editor de personagens (e o seletor "Correr assim") usa o céu de dia na própria câmera e o próprio
-  sol, e a demo fica escondida enquanto ele aparece (senão os planetas do Sideral apareciam atrás).
+  editor de personagens usa o céu de dia na própria câmera e o próprio
+  sol, e a demo fica escondida enquanto ele aparece (senão os planetas do Sideral apareciam atrás). O
+  seletor "Correr assim" mostra o cisne num fundo neutro: céu estrelado fixo, sem chão
+  (`CharacterEditor.set_picker_look`).
 - **Pórticos de largada/chegada:** quadriculado feito de geometria com cor por vértice
   (`IslandScenery.checker_banner_mesh`, `checker_cell`), nunca textura: a textura minúscula numa
   `BoxMesh` saía esticada e borrada no celular.

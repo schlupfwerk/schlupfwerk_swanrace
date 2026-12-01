@@ -517,6 +517,7 @@ func _select_tab(tab: int, stay_on_bar := false) -> void:
 	_map_label.visible = tab == Tab.RACE
 	match tab:
 		Tab.CHARACTERS:
+			_editor.set_picker_look(false)
 			_use_editor_camera()
 		Tab.RACE:
 			_use_demo_camera()
@@ -552,12 +553,14 @@ func _open_selector() -> void:
 	_map_label.visible = false
 	_selector.visible = true
 	_editor.set_editing(false)
+	_editor.set_picker_look(true)
 	_use_editor_camera()
 	_go_button.grab_focus()
 
 
 func _close_selector(back_to_race := true) -> void:
 	_selector.visible = false
+	_editor.set_picker_look(false)
 	if back_to_race:
 		_select_tab(Tab.RACE)
 
