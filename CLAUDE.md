@@ -565,8 +565,9 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   export e o zip.
 - **Build de cada commit na main** (`.github/workflows/build-main.yml`): roda num runner
   self-hosted, o **Mac mini de build** da rede de casa (label `swanrace-build`), e gera Windows
-  x64 e x86 (zip com licenças e LEIA-ME), Linux x64 (tar.gz), APK e AAB assinados. Tudo vai para a
-  pasta compartilhada `artefatos/<plataforma>/<versão>-build<N>/` (`windows`, `linux`, `android`,
+  x64 e x86 (zip com licenças e LEIA-ME), APK e AAB assinados (sem Linux: o preset existe, mas o
+  CI não o gera). Tudo vai para a
+  pasta compartilhada `artefatos/<plataforma>/<versão>-build<N>/` (`windows`, `android`,
   `ios`; SMB em 192.168.15.34, com `SHA256SUMS.txt` e `BUILD.txt`, guardando no máximo os **5 builds mais recentes** de cada plataforma);
   no fim o workspace é apagado (só fica o cache do Gradle). Os caminhos da máquina vêm do `.env`
   do runner; a senha do keystore fica no Keychain (`swanrace-android-keystore`), o keystore fora

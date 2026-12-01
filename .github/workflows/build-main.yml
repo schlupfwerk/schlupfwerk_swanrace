@@ -80,15 +80,13 @@ jobs:
       - name: Import the project
         run: '"$GODOT_BIN" --headless --path . --import'
 
-      - name: Export Windows and Linux
+      - name: Export Windows
         run: |
-          mkdir -p builds/windows builds/windows_x86_32 builds/linux
+          mkdir -p builds/windows builds/windows_x86_32
           "$GODOT_BIN" --headless --path . --export-release "Windows Desktop" builds/windows/SwanRace.exe
           "$GODOT_BIN" --headless --path . --export-release "Windows Desktop x86_32" builds/windows_x86_32/SwanRace.exe
-          "$GODOT_BIN" --headless --path . --export-release "Linux" builds/linux/SwanRace.x86_64
           test -s builds/windows/SwanRace.exe
           test -s builds/windows_x86_32/SwanRace.exe
-          test -s builds/linux/SwanRace.x86_64
 
       - name: Export Android (APK and AAB, signed)
         run: |
@@ -108,9 +106,9 @@ jobs:
           # One folder per platform, one subfolder per build; only the newest
           # KEEP_BUILDS of each platform stay:
           #   artefatos/windows/1.0.1-build00089/SwanRace-1.0.1-build00089-windows-x64.zip
-          #   artefatos/linux/..., artefatos/android/..., artefatos/ios/ (when iOS is signed)
+          #   artefatos/android/..., artefatos/ios/ (when iOS is signed)
           pkg=builds/pkg
-          mkdir -p "$pkg/windows" "$pkg/linux" "$pkg/android"
+          mkdir -p "$pkg/windows" "$pkg/android"
           licenses="LICENSE LICENSE-EXCEPTION.md ASSETS_LICENSE.md TRADEMARKS.md"
           built_on=$(TZ=America/Sao_Paulo date +%d/%m/%Y)
           for arch in x64 x86; do
@@ -120,14 +118,12 @@ jobs:
               -e "s|{DATE}|${built_on}|g" dist/windows/LEIA-ME.txt > "$dir/LEIA-ME.txt"
             (cd "$dir" && zip -q -9 -r "$OLDPWD/$pkg/windows/SwanRace-${VERSION}-windows-${arch}.zip" .)
           done
-          cp $licenses builds/linux/
-          tar -czf "$pkg/linux/SwanRace-${VERSION}-linux-x64.tar.gz" -C builds/linux .
           cp builds/android/SwanRace.apk "$pkg/android/SwanRace-${VERSION}.apk"
           cp builds/android/swan_race.aab "$pkg/android/SwanRace-${VERSION}.aab"
 
           info=$(printf "Swan Race %s\nCommit: %s\nBuilt: %s\n" "$VERSION" "$GITHUB_SHA" "$(date '+%Y-%m-%d %H:%M %Z')")
           mkdir -p "$ARTIFACTS_DIR/ios"
-          for platform in windows linux android; do
+          for platform in windows android; do
             src="$pkg/$platform"
             echo "$info" > "$src/BUILD.txt"
             (cd "$src" && shasum -a 256 SwanRace-* > SHA256SUMS.txt)
