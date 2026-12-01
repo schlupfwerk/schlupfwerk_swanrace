@@ -526,7 +526,9 @@ static func _multimesh(parent: Node3D, mesh: Mesh, transforms: Array[Transform3D
 		mm.set_instance_color(n, Color(shade, shade * rng.randf_range(0.97, 1.03), shade))
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = mm
-	instance.material_override = MeshKit.vertex_color_material()
+	# Textured models (ModelKit.textured) keep their own material.
+	if mesh.surface_get_material(0) == null:
+		instance.material_override = MeshKit.vertex_color_material()
 	if not shadows:
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.add_to_group("scenery_detail")

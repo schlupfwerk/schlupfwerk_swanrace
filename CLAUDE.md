@@ -414,7 +414,8 @@ descida:
   nem modelo novo por item. Todo item tem um **id fixo que nunca muda**.
 - **Modelos do Meshy no cenário (ADR 0025):** algumas peças repetidas (coqueiro, ipê e pedra da Ilha,
   pinheiro e pedra dos Alpes, árvore de rua de São Paulo e Paris, lanterna de Tóquio; a Floresta
-  Alemã, densa, continua toda no código para não perder FPS) são `.glb` em `assets/models/` (LFS), gerados no Meshy (smart
+  Alemã, densa, continua toda no código para não perder FPS; com textura: a vaca dos Alpes e o
+  cachorrinho e o gatinho das bolsas, por `ModelKit.textured`) são `.glb` em `assets/models/` (LFS), gerados no Meshy (smart
   topology, `meshy-t2`, sem textura, 500–2.000 triângulos) e pintados no código por `ModelKit` (peça
   que toca o chão = cor de baixo, as outras = cor de cima; neve e gelo opcionais), com o mesmo
   material toon e MultiMesh. Peça só troca se ficar claramente melhor e sem perder FPS; prompts pedem

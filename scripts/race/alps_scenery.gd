@@ -26,8 +26,9 @@ const MEADOW := Color("6f9a45")
 const ROCK := Color("7d7a76")
 const TRUNK := Color("5a3d26")
 const PINE_GREENS := [Color("1f4a2c"), Color("27563a"), Color("2f5f33"), Color("214d34")]
-## Pine made with Meshy (ModelKit, ADR 0025); the Black Forest uses it too.
+## Models made with Meshy (ModelKit, ADR 0025).
 const PINE_MODEL := "res://assets/models/common/pine_tree.glb"
+const COW_MODEL := "res://assets/models/animals/cow.glb"
 const FENCE := Color("ff7a1a")
 const RAIL := Color("b9bec4")
 ## Ground strip: samples skipped between rows (meters), and how far it reaches
@@ -590,14 +591,19 @@ static func _build_animals(parent: Node3D, course: AlpsCourse) -> void:
 			bodies[mover.kind] = _animal_mesh(mover.kind)
 		var body := MeshInstance3D.new()
 		body.mesh = bodies[mover.kind]
-		body.material_override = MeshKit.vertex_color_material()
+		# Textured models (the cow) keep their own material.
+		if body.mesh.surface_get_material(0) == null:
+			body.material_override = MeshKit.vertex_color_material()
 		mover.add_child(body)
 		parent.add_child(mover)
 
 
 ## A four-legged animal facing -Z: body, neck and head, legs, and what makes
-## it a goat (horns, beard), a cow (spots, horns) or a deer (antlers).
+## it a goat (horns, beard), a cow (spots, horns) or a deer (antlers). The cow
+## is a Meshy model with its texture (ADR 0025), turned to face -Z.
 static func _animal_mesh(kind: String) -> Mesh:
+	if kind == "cow":
+		return ModelKit.textured(COW_MODEL, 1.9, PI, 0.2)
 	var st := MeshKit.begin()
 	var coat := Color("efe9df")
 	var size := 1.0

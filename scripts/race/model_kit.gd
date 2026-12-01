@@ -36,6 +36,63 @@ static func mesh(path: String, height: float, base: Color, top: Color, size := V
 	return built
 
 
+## A textured model (animals: their eyes, noses and spots need more than two
+## colors) as one mesh `height` tall, standing on y = 0, centered, turned by
+## `turn` radians around Y. Its surface carries a soft toon material with the
+## model's texture (compressed and size-limited in the texture's .import).
+## `drop_below` (0 to 1 of the height) leaves out the small parts that reach
+## below it: loose bits hanging near the ground (the cow's second cowbell).
+static func textured(path: String, height: float, turn := 0.0, drop_below := 0.0) -> ArrayMesh:
+	var key := "textured|%s|%s|%s|%s" % [path, height, turn, drop_below]
+	_lock.lock()
+	var cached: ArrayMesh = _cache.get(key)
+	_lock.unlock()
+	if cached:
+		return cached
+	var scene: Node = (load(path) as PackedScene).instantiate()
+	var source: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
+	var source_material := source.get_active_material(0) as BaseMaterial3D
+	var st := SurfaceTool.new()
+	st.create_from(source.mesh, 0)
+	var has_normals: bool = source.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL] != null
+	scene.free()
+	if not has_normals:
+		# Smooth normals: merge the duplicated vertices first.
+		st.index()
+		st.generate_normals()
+	var arrays := st.commit_to_arrays()
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var box := AABB(vertices[0], Vector3.ZERO)
+	for v in vertices:
+		box = box.expand(v)
+	var scale := height / box.size.y
+	var center := box.get_center()
+	var rotation := Basis(Vector3.UP, turn)
+	for i in vertices.size():
+		var v := vertices[i]
+		vertices[i] = rotation * (Vector3(v.x - center.x, v.y - box.position.y, v.z - center.z) * scale)
+		if normals:
+			normals[i] = rotation * normals[i]
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	if normals:
+		arrays[Mesh.ARRAY_NORMAL] = normals
+	if drop_below > 0.0:
+		arrays[Mesh.ARRAY_INDEX] = _drop_low_parts(vertices, arrays[Mesh.ARRAY_INDEX], height * drop_below)
+	var result := ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = source_material.albedo_texture if source_material else null
+	material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	material.roughness = 1.0
+	result.surface_set_material(0, material)
+	_lock.lock()
+	_cache[key] = result
+	_lock.unlock()
+	return result
+
+
 ## The model's merged vertices, triangles, part of each vertex, which parts
 ## take the base color, and its bounds. Loaded once per model and cached.
 static func _source(path: String) -> Dictionary:
@@ -123,6 +180,41 @@ static func _build(path: String, height: float, base: Color, top: Color, size: V
 	var result := ArrayMesh.new()
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return result
+
+
+## The triangles without the parts that reach below `floor` (except the biggest
+## part, the body). Parts are found by position: texture seams split vertices.
+static func _drop_low_parts(vertices: PackedVector3Array, indices: PackedInt32Array,
+		floor: float) -> PackedInt32Array:
+	if indices.is_empty():
+		for i in vertices.size():
+			indices.append(i)
+	var first_at := {}
+	var same := PackedInt32Array()
+	for i in vertices.size():
+		var spot := vertices[i].snapped(Vector3.ONE * 0.0005)
+		if not first_at.has(spot):
+			first_at[spot] = i
+		same.append(first_at[spot])
+	var merged := PackedInt32Array()
+	for index in indices:
+		merged.append(same[index])
+	var part := _parts(vertices.size(), merged)
+	var lowest := {}
+	var size := {}
+	for index in merged:
+		lowest[part[index]] = minf(lowest.get(part[index], INF), vertices[index].y)
+		size[part[index]] = size.get(part[index], 0) + 1
+	var body: int = size.keys()[0]
+	for p: int in size:
+		if size[p] > size[body]:
+			body = p
+	var kept := PackedInt32Array()
+	for t in range(0, indices.size(), 3):
+		var p: int = part[merged[t]]
+		if p == body or lowest[p] >= floor:
+			kept.append_array(indices.slice(t, t + 3))
+	return kept
 
 
 ## The connected part of every vertex (union-find over the triangles).

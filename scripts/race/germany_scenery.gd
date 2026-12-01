@@ -328,7 +328,9 @@ static func _build_animals(parent: Node3D, course: GermanyCircuit) -> void:
 			bodies[mover.kind] = AlpsScenery._animal_mesh(mover.kind)
 		var body := MeshInstance3D.new()
 		body.mesh = bodies[mover.kind]
-		body.material_override = MeshKit.vertex_color_material()
+		# Textured models (the cow) keep their own material.
+		if body.mesh.surface_get_material(0) == null:
+			body.material_override = MeshKit.vertex_color_material()
 		mover.add_child(body)
 		parent.add_child(mover)
 
