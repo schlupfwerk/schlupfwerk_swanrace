@@ -55,6 +55,13 @@ var _land_player := _make_player(-4.0)
 var _bump_player := _make_player(-2.0)
 var _stun := 0.0
 var _recover_heading := 0.0
+## Seconds left in which walls can't daze this swan again (CourseRules): after
+## a wall daze it rides along the wall out of the curve instead of hitting it
+## over and over.
+var wall_grace := 0.0
+## Touching a course's side wall or fence this tick (CourseRules): it loses
+## speed only when it reaches the wall, not every tick it rides along it.
+var on_wall := false
 var _render_ground := 0.0
 var _drown := 0.0
 var _respawn_position := Vector3.ZERO
@@ -122,6 +129,7 @@ func _process(delta: float) -> void:
 	while _accumulator >= TICK:
 		_previous_position = motor.position
 		_previous_heading = motor.heading
+		wall_grace = maxf(wall_grace - TICK, 0.0)
 		if _drown > 0.0:
 			_drown -= TICK
 			intent.reset()

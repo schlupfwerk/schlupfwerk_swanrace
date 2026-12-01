@@ -24,6 +24,13 @@ const FENCE_LOSS := 0.8
 ## Walls that daze (CourseTrack.daze_sides): how straight into the wall
 ## (sine of the angle, ~5°) a swan must run to be dazed; less only slides.
 const FENCE_DAZE_ANGLE := 0.08
+## After a wall daze: how far from the wall the swan starts again (m), and for
+## how long after it wakes up the walls only slide it (s).
+const WALL_DAZE_BACK := 3.0
+const WALL_GRACE := 1.5
+## How far (radians) a swan on a wall is turned past the race direction,
+## towards the inside, to leave the wall.
+const WALL_PEEL := 0.12
 ## Top speed while splashing through a puddle (a share of the normal one).
 const PUDDLE_SPEED := 0.5
 ## Top speed just before sinking into a soft edge (a share of the normal one).
@@ -105,6 +112,7 @@ static func _keep_inside(swan: Swan, track: CourseTrack, i: int, distance: float
 	var low := track.left_edge(i) + SWAN_RADIUS
 	var high := track.right_edge(i) - SWAN_RADIUS
 	if lateral >= low and lateral <= high:
+		swan.on_wall = false
 		return
 	var side := 1.0 if lateral > high else -1.0
 	# A broken stretch of the fence: nothing to hold the swan (it may fall).
@@ -117,17 +125,34 @@ static func _keep_inside(swan: Swan, track: CourseTrack, i: int, distance: float
 	var forward := Vector2(swan.motor.forward().x, swan.motor.forward().z)
 	var into := forward.dot(outward)
 	# Solid walls, curbs and fences (CourseTrack.daze_sides): running into one dazes
-	# the swan, like the forest edge on the island. Brushing it only slides.
-	if side in track.daze_sides and into > FENCE_DAZE_ANGLE and not swan.is_stunned():
-		var inside := track.edge(i, clampf(lateral, low + 0.4, high - 0.4))
+	# the swan, like the forest edge on the island. Brushing it only slides. After
+	# a daze the swan starts well inside and, for a moment after it wakes up, the
+	# wall only slides it: on the outside of a curve the wall comes back in front
+	# of a swan going straight, and it was dazed again and again (stuck).
+	if side in track.daze_sides and into > FENCE_DAZE_ANGLE and not swan.is_stunned() \
+			and swan.wall_grace <= 0.0:
+		var margin := minf(maxf(WALL_DAZE_BACK, (high - low) * 0.3), (high - low) * 0.5)
+		var inside := track.edge(i, clampf(lateral, low + margin, high - margin))
 		swan.motor.position.x = inside.x
 		swan.motor.position.z = inside.y
 		swan.bump(race_heading)
+		swan.wall_grace = Swan.STUN_TIME + WALL_GRACE
 		return
 	if into > 0.0:
-		swan.motor.speed *= 1.0 - FENCE_LOSS * into
-		# Turned back along the fence.
-		swan.motor.heading = lerp_angle(swan.motor.heading, race_heading, 0.3)
+		# The speed going into the fence is lost once, when the swan reaches it:
+		# taken every tick it added up and pinned the swan to the wall, nearly
+		# stopped (the "stuck on the wall" of the Black Forest).
+		if not swan.on_wall:
+			swan.motor.speed *= 1.0 - FENCE_LOSS * into
+		# Turned back along the fence, a little towards the inside, so it peels
+		# off the wall instead of riding it.
+		var away := race_heading + WALL_PEEL
+		var other := race_heading - WALL_PEEL
+		# SwanMotor.forward(): (-sin, -cos) of the heading.
+		if Vector2(-sin(away), -cos(away)).dot(outward) > Vector2(-sin(other), -cos(other)).dot(outward):
+			away = other
+		swan.motor.heading = lerp_angle(swan.motor.heading, away, 0.3)
+	swan.on_wall = true
 
 
 ## Trees, rocks, logs and animals.
