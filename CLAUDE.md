@@ -366,7 +366,10 @@ ADR 0024). **Circuito em 8 com voltas** no espaço (1.355 m, ~1:50 por volta), p
 mesmo: um cruzamento é um viaduto de 9 m. **Sem muretas**: saiu da borda ou pisou num dos **buracos**
 do piso, o cisne **grita e cai por 3 s** (`Swan.fall`) e volta piscando, como no afogamento
 ("Cuidado para não cair no espaço!!"). **Asteroides** baixos na pista: pule ou contorne. Céu de
-estrelas e nebulosas, piso com bordas que brilham, planetas (um com anéis). Voltas valem aqui (é um
+estrelas e nebulosas, piso com bordas que brilham, planetas de desenho com textura (um com anéis, um
+oceano com continentes e nuvens, luas com crateras) e uma estação espacial. De vez em quando uma **nave de
+madeira caseira** passa voando perto da pista, sacudindo e soltando fumaça (`WoodenRocket`): é uma homenagem
+só na ideia, sem nome, personagem, cores ou símbolo de nenhuma franquia. Voltas valem aqui (é um
 `CourseTrack` em loop: `build_loop`, `looped`).
 
 Pistas com os 4 terrenos, inspiradas em lugares reais. Cada país pode trocar o tipo de
@@ -414,13 +417,14 @@ descida:
   nem modelo novo por item. Todo item tem um **id fixo que nunca muda**.
 - **Modelos do Meshy no cenário (ADR 0025):** algumas peças repetidas (coqueiro, ipê e pedra da Ilha,
   pinheiro e pedra dos Alpes, árvore de rua de São Paulo e Paris, lanterna de Tóquio; a Floresta
-  Alemã, densa, continua toda no código para não perder FPS; com textura: a vaca dos Alpes e o
-  cachorrinho e o gatinho das bolsas, por `ModelKit.textured`) são `.glb` em `assets/models/` (LFS), gerados no Meshy (smart
+  Alemã, densa, continua com as árvores no código para não perder FPS; com textura, por
+  `ModelKit.textured`: vaca, cabra, veado e javali, o cachorrinho e o gatinho das bolsas, e os
+  planetas e a estação do Circuito Sideral) são `.glb` em `assets/models/` (LFS), gerados no Meshy (smart
   topology, `meshy-t2`, sem textura, 500–2.000 triângulos) e pintados no código por `ModelKit` (peça
   que toca o chão = cor de baixo, as outras = cor de cima; neve e gelo opcionais), com o mesmo
   material toon e MultiMesh. Peça só troca se ficar claramente melhor e sem perder FPS; prompts pedem
   **poucas formas grandes e lisas** (copa de muitas pecinhas vira "cristal"). Modelo novo precisa do
-  `.import`: se o `--import` não pegar, `touch` no `.glb` e `godot --headless --editor --quit-after 3000`.
+  `.import` (rode `--import` e espere o processo terminar).
 - **Trabalho fora da thread principal** (renderizar músicas etc.) sempre por `Background.run`
   (autoload), nunca `WorkerThreadPool.add_task` direto: tarefa que ninguém espera faz o jogo dar
   crash ao fechar. Ao fechar, o `Background` espera as tarefas atendendo o `RenderingServer`

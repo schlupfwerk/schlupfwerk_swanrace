@@ -28,7 +28,7 @@ const TRUNK := Color("5a3d26")
 const PINE_GREENS := [Color("1f4a2c"), Color("27563a"), Color("2f5f33"), Color("214d34")]
 ## Models made with Meshy (ModelKit, ADR 0025).
 const PINE_MODEL := "res://assets/models/common/pine_tree.glb"
-const COW_MODEL := "res://assets/models/animals/cow.glb"
+const ANIMALS_DIR := "res://assets/models/animals/"
 const FENCE := Color("ff7a1a")
 const RAIL := Color("b9bec4")
 ## Ground strip: samples skipped between rows (meters), and how far it reaches
@@ -598,72 +598,19 @@ static func _build_animals(parent: Node3D, course: AlpsCourse) -> void:
 		parent.add_child(mover)
 
 
-## A four-legged animal facing -Z: body, neck and head, legs, and what makes
-## it a goat (horns, beard), a cow (spots, horns) or a deer (antlers). The cow
-## is a Meshy model with its texture (ADR 0025), turned to face -Z.
+## A four-legged animal facing -Z: a cow, a goat, a deer or a wild boar (Meshy
+## models with their textures, ADR 0025). Sizes as tall as the old ones, so
+## each still fits the circle its mover blocks.
 static func _animal_mesh(kind: String) -> Mesh:
-	if kind == "cow":
-		return ModelKit.textured(COW_MODEL, 1.9, PI, 0.2)
-	var st := MeshKit.begin()
-	var coat := Color("efe9df")
-	var size := 1.0
 	match kind:
 		"cow":
-			coat = Color("f4f1ea")
-			size = 1.5
-		"deer":
-			coat = Color("9a6a3e")
-			size = 1.1
-		"boar":
-			coat = Color("4a3a2e")
-			size = 0.8
-	var body_y := 0.75 * size
-	MeshKit.add(st, MeshKit.sphere(0.5, 10, 6),
-			_at(Vector3(0, body_y, 0), Vector3(0.75, 0.75, 1.5) * size), coat)
-	MeshKit.add(st, MeshKit.cylinder(0.12 * size, 0.1 * size, 0.55 * size, 6),
-			_at(Vector3(0, body_y + 0.35 * size, -0.62 * size), Vector3.ONE, Vector3(-0.6, 0, 0)), coat)
-	var head := Vector3(0, body_y + 0.58 * size, -0.82 * size)
-	MeshKit.add(st, MeshKit.sphere(0.2 * size, 8, 5), _at(head, Vector3(0.9, 0.9, 1.3)), coat)
-	for x: float in [-0.22, 0.22]:
-		for z: float in [-0.5, 0.5]:
-			MeshKit.add(st, MeshKit.cylinder(0.06 * size, 0.05 * size, body_y, 5),
-					_at(Vector3(x * size, body_y * 0.5, z * size)), coat.darkened(0.25))
-	match kind:
+			# Without the second cowbell hanging near the ground.
+			return ModelKit.textured(ANIMALS_DIR + "cow.glb", 1.9, PI, 0.2)
 		"goat":
-			for x: float in [-0.08, 0.08]:
-				MeshKit.add(st, MeshKit.cylinder(0.04, 0.0, 0.35, 5),
-						_at(head + Vector3(x, 0.2, 0.05), Vector3.ONE, Vector3(0.7, 0, 0)), Color("8a7a66"))
-			MeshKit.add(st, MeshKit.cylinder(0.05, 0.0, 0.2, 5),
-					_at(head + Vector3(0, -0.2, -0.12), Vector3.ONE, Vector3(PI, 0, 0)), Color("d8d0c4"))
-		"cow":
-			for spot: Vector3 in [Vector3(0.3, 1.2, 0.2), Vector3(-0.32, 1.05, -0.35), Vector3(0.1, 1.35, 0.6)]:
-				MeshKit.add(st, MeshKit.sphere(0.22, 8, 4), _at(spot, Vector3(1.0, 0.8, 1.2)), Color("2a2622"))
-			for x: float in [-0.18, 0.18]:
-				MeshKit.add(st, MeshKit.cylinder(0.04, 0.0, 0.25, 5),
-						_at(head + Vector3(x, 0.22, 0), Vector3.ONE, Vector3(0, 0, -signf(x) * 0.9)),
-						Color("e8dcc0"))
-			# A cowbell, of course.
-			MeshKit.add(st, MeshKit.cylinder(0.06, 0.1, 0.16, 6), _at(head + Vector3(0, -0.38, 0.12)),
-					Color("d4a72c"))
+			return ModelKit.textured(ANIMALS_DIR + "goat.glb", 1.3, PI)
 		"deer":
-			for x: float in [-0.1, 0.1]:
-				var base := head + Vector3(x, 0.2, 0.05)
-				MeshKit.add(st, MeshKit.cylinder(0.03, 0.02, 0.5, 5),
-						_at(base + Vector3(x, 0.22, 0), Vector3.ONE, Vector3(0, 0, -signf(x) * 0.4)),
-						Color("c9b48a"))
-				MeshKit.add(st, MeshKit.cylinder(0.025, 0.0, 0.25, 5),
-						_at(base + Vector3(x * 1.6, 0.35, -0.08), Vector3.ONE, Vector3(-0.5, 0, 0)),
-						Color("c9b48a"))
-		"boar":
-			# A wild boar: a long snout, little tusks and a bristly ridge on the back.
-			MeshKit.add(st, MeshKit.cylinder(0.12, 0.08, 0.3, 6),
-					_at(head + Vector3(0, -0.05, -0.2), Vector3.ONE, Vector3(PI / 2, 0, 0)), coat.lightened(0.1))
-			for x: float in [-0.08, 0.08]:
-				MeshKit.add(st, MeshKit.cylinder(0.025, 0.0, 0.14, 5),
-						_at(head + Vector3(x, 0.0, -0.32), Vector3.ONE, Vector3(0.5, 0, 0)), Color("f2ead8"))
-			MeshKit.add(st, MeshKit.sphere(0.3, 8, 4), _at(Vector3(0, body_y + 0.3 * size, -0.1),
-					Vector3(0.3, 0.5, 1.6) * size), coat.darkened(0.3))
-	return MeshKit.finish(st)
+			return ModelKit.textured(ANIMALS_DIR + "deer.glb", 1.9, PI)
+	return ModelKit.textured(ANIMALS_DIR + "boar.glb", 1.0, PI)
 
 
 # --- Helpers (same as the island's) ----------------------------------------------

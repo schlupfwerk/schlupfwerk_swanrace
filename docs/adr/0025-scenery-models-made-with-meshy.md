@@ -52,8 +52,11 @@ current meshes side by side and measured FPS along the track:
    colors): `ModelKit.textured` normalizes the model and gives it a soft toon
    material with its texture, compressed (VRAM) and limited to 1024 px (cow)
    or 512 px (pets) in the texture's `.import`. Prompts ask for "flat cartoon
-   colors, no lighting painted in". The Alps cow and the puppy and kitten in
-   the swan's pet bags use them.
+   colors, no lighting painted in". The animals of the Alps and the Black
+   Forest (cow, goat, deer, wild boar), the puppy and kitten in the swan's pet
+   bags, and the Sidereal Circuit's planets, space station and the homemade
+   wooden rocket that flies past now and then use them (one moon model,
+   tinted, serves three planets).
 6. The swan and its outfits stay built in code (their animation and cloth
    need it). [0015](0015-swan-customization-and-equal-abilities.md) still
    holds: the pet bags are the same items, their pet is just a better model.

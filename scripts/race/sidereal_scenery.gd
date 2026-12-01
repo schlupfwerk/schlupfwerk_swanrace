@@ -16,13 +16,16 @@ const ASTEROID := Color("a8987f")
 const ASTEROID_GLOW := Color("ffcf3a")
 const DECK_THICKNESS := 0.6
 const STEP := 2
+## Planets and the space station: Meshy models with their textures (ADR 0025).
+const SPACE_DIR := "res://assets/models/space/"
 const PLANETS := [
-	# Direction (x, y, z), distance, radius, color, ring.
-	[Vector3(-0.6, 0.25, -0.75), 1500.0, 260.0, Color("d9894a"), true],
-	[Vector3(0.8, 0.35, 0.2), 1300.0, 140.0, Color("4a8fd9"), false],
-	[Vector3(0.2, -0.45, 0.9), 1100.0, 90.0, Color("8fd96a"), false],
-	[Vector3(-0.9, -0.2, 0.4), 1700.0, 180.0, Color("b56ad9"), false],
-	[Vector3(0.3, 0.6, -0.7), 900.0, 45.0, Color("e8e2d6"), false],
+	# Direction (x, y, z), distance, size (m), model, tint (the moon serves three).
+	[Vector3(-0.6, 0.25, -0.75), 1500.0, 680.0, "ringed_planet.glb", Color.WHITE],
+	[Vector3(0.8, 0.35, 0.2), 1300.0, 280.0, "ocean_planet.glb", Color.WHITE],
+	[Vector3(0.2, -0.45, 0.9), 1100.0, 180.0, "moon.glb", Color("b8f0a0")],
+	[Vector3(-0.9, -0.2, 0.4), 1700.0, 360.0, "moon.glb", Color("d6a8f0")],
+	[Vector3(0.3, 0.6, -0.7), 900.0, 90.0, "moon.glb", Color.WHITE],
+	[Vector3(0.45, 0.45, -0.75), 600.0, 140.0, "space_station.glb", Color.WHITE],
 ]
 const SKY_SHADER := """
 shader_type sky;
@@ -72,6 +75,10 @@ static func build(parent: Node3D, course: SiderealCircuit) -> void:
 	_build_planets(parent, course)
 	_build_far_asteroids(parent, course, rng)
 	AlpsScenery._build_gate(parent, course, 0.0, EDGE_GLOW)
+	# Now and then a homemade wooden rocket flies past the deck.
+	var rocket := WoodenRocket.new()
+	rocket.course = course
+	parent.add_child(rocket)
 
 
 # --- Sky and light ---------------------------------------------------------------
@@ -283,34 +290,16 @@ static func _build_planets(parent: Node3D, course: SiderealCircuit) -> void:
 	var center := Vector3(bounds.get_center().x, 0.0, bounds.get_center().y)
 	for entry: Array in PLANETS:
 		var direction: Vector3 = (entry[0] as Vector3).normalized()
-		var radius: float = entry[2]
 		var planet := MeshInstance3D.new()
-		planet.mesh = MeshKit.sphere(radius, 32, 16)
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = entry[3]
-		mat.roughness = 0.9
-		mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-		planet.material_override = mat
-		planet.position = center + direction * float(entry[1])
+		planet.mesh = ModelKit.textured(SPACE_DIR + entry[3], entry[2])
+		if entry[4] != Color.WHITE:
+			var tinted := planet.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+			tinted.albedo_color = entry[4]
+			planet.material_override = tinted
+		# The model stands on y = 0: center it on its spot.
+		planet.position = center + direction * float(entry[1]) - planet.mesh.get_aabb().get_center()
 		planet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(planet)
-		if entry[4]:
-			var ring := MeshInstance3D.new()
-			var torus := TorusMesh.new()
-			torus.inner_radius = radius * 1.35
-			torus.outer_radius = radius * 1.9
-			torus.rings = 48
-			ring.mesh = torus
-			var ring_mat := StandardMaterial3D.new()
-			ring_mat.albedo_color = Color(0.9, 0.78, 0.6, 0.65)
-			ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-			ring.material_override = ring_mat
-			ring.position = planet.position
-			ring.scale = Vector3(1.0, 0.04, 1.0)
-			ring.rotation = Vector3(0.35, 0.0, 0.25)
-			ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			parent.add_child(ring)
 
 
 ## Rocks drifting all around, far from the deck (scenery detail).
