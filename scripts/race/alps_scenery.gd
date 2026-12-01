@@ -26,6 +26,8 @@ const MEADOW := Color("6f9a45")
 const ROCK := Color("7d7a76")
 const TRUNK := Color("5a3d26")
 const PINE_GREENS := [Color("1f4a2c"), Color("27563a"), Color("2f5f33"), Color("214d34")]
+## Pine made with Meshy (ModelKit, ADR 0025); the Black Forest uses it too.
+const PINE_MODEL := "res://assets/models/common/pine_tree.glb"
 const FENCE := Color("ff7a1a")
 const RAIL := Color("b9bec4")
 ## Ground strip: samples skipped between rows (meters), and how far it reaches
@@ -311,9 +313,17 @@ static func _edge_point(course: CourseTrack, i: int, side: float, out: float) ->
 
 # --- Pines, rocks, logs --------------------------------------------------------
 
-## A pine: a trunk and four stacked cones, darker at the bottom. Snowy pines
-## have snow on every tier; the others have ice on the tip.
+## A pine, 7.6 m tall (Meshy model, ModelKit). Snowy pines have snow on every
+## tier; the others have ice on the tip.
 static func _pine_mesh(snowy: bool) -> Mesh:
+	return ModelKit.mesh(PINE_MODEL, 7.6, TRUNK, PINE_GREENS[1], Vector2.ZERO, 0.0,
+			SNOW if snowy else Color.TRANSPARENT, SNOW if snowy else ICE)
+
+
+## The pine built in code: a trunk and four stacked cones, darker at the
+## bottom, ice on the tip. Lighter than the Meshy pine: the dense Black Forest
+## uses it (the model cost about 6% FPS there on Android, ADR 0025).
+static func _simple_pine_mesh() -> Mesh:
 	var st := MeshKit.begin()
 	MeshKit.add(st, MeshKit.cylinder(0.22, 0.16, 2.0, 6), _at(Vector3(0, 1.0, 0)), TRUNK)
 	for n in 4:
@@ -321,21 +331,16 @@ static func _pine_mesh(snowy: bool) -> Mesh:
 		var y := 1.6 + n * 1.25
 		var green: Color = PINE_GREENS[n % PINE_GREENS.size()]
 		MeshKit.add(st, MeshKit.cylinder(r, 0.0, 2.2, 8), _at(Vector3(0, y + 1.1, 0)), green)
-		if snowy:
-			MeshKit.add(st, MeshKit.cylinder(r * 0.55, 0.0, 0.9, 8), _at(Vector3(0, y + 1.75, 0)), SNOW)
-		elif n == 3:
+		if n == 3:
 			MeshKit.add(st, MeshKit.cylinder(r * 0.65, 0.0, 1.2, 8), _at(Vector3(0, y + 1.65, 0)), ICE)
 	return MeshKit.finish(st)
 
 
+## A rock about 2.2 x 2.0 m and 1 m tall, the same model as the island's
+## boulders; snowy rocks have a cap of snow.
 static func _rock_mesh(snowy: bool) -> Mesh:
-	var st := MeshKit.begin()
-	MeshKit.add(st, MeshKit.sphere(1.0, 9, 5), _at(Vector3(0, 0.35, 0), Vector3(1.2, 0.75, 1.0)), ROCK)
-	MeshKit.add(st, MeshKit.sphere(0.6, 8, 4), _at(Vector3(0.5, 0.25, 0.4), Vector3(1.0, 0.8, 1.1)),
-			ROCK.darkened(0.1))
-	if snowy:
-		MeshKit.add(st, MeshKit.sphere(0.85, 9, 4), _at(Vector3(0, 0.62, 0), Vector3(1.1, 0.35, 0.9)), SNOW)
-	return MeshKit.finish(st)
+	return ModelKit.mesh(IslandScenery.BOULDER_MODEL, 1.0, ROCK, SNOW if snowy else ROCK.darkened(0.1),
+			Vector2(2.2, 2.0))
 
 
 ## Pine forest on both sides: thick along the road, in clumps beside the slope.

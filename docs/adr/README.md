@@ -30,3 +30,4 @@ and what it costs. One file per decision, numbered in order.
 | [0022](0022-point-to-point-courses-and-skiing.md) | Point-to-point courses, skiing, and the Swiss Alps | Accepted |
 | [0023](0023-rio-seafront.md) | Rio Seafront: an easy, flat point-to-point course | Accepted |
 | [0024](0024-sidereal-circuit-loops-and-falling.md) | Sidereal Circuit: loop courses, bridges and falling into space | Accepted |
+| [0025](0025-scenery-models-made-with-meshy.md) | Scenery models made with Meshy, recolored in code | Proposed |

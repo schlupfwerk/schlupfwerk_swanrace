@@ -29,6 +29,10 @@ const FOREST_RINGS := 24
 const GREENS := [Color("2f6b2a"), Color("3f7f2f"), Color("4f8f35"), Color("2a5a26"),
 		Color("5c9a3a"), Color("6f9f4a")]
 const TRUNK := Color("6b4a2e")
+## Scenery models made with Meshy (ModelKit, ADR 0025).
+const PALM_MODEL := "res://assets/models/island/coconut_palm.glb"
+const FLOWER_TREE_MODEL := "res://assets/models/island/yellow_ipe.glb"
+const BOULDER_MODEL := "res://assets/models/island/mossy_boulder.glb"
 
 
 static func build(parent: Node3D, track: IslandTrack, seed_value: int) -> void:
@@ -229,30 +233,15 @@ static func _build_forest(parent: Node3D, track: IslandTrack, radius: float,
 
 	# Flowering trees: yellow ipê, purple quaresmeira and pink ipê.
 	for flower: Color in [Color("f2c418"), Color("9b4fc4"), Color("ef7fb0")]:
-		st = MeshKit.begin()
-		MeshKit.add(st, MeshKit.cylinder(0.3, 0.2, 6.5), _at(Vector3(0, 3.25, 0)), TRUNK)
-		MeshKit.add(st, MeshKit.sphere(2.3), _at(Vector3(0, 7.0, 0)), flower)
-		MeshKit.add(st, MeshKit.sphere(1.6), _at(Vector3(1.3, 6.4, 0.3)), flower.darkened(0.12))
-		MeshKit.add(st, MeshKit.sphere(1.5), _at(Vector3(-1.2, 6.6, -0.4)), flower.lightened(0.1))
-		_scatter_forest(parent, st.commit(), 24, track, radius, rng, 0.8, 1.2, false)
+		_scatter_forest(parent, ModelKit.mesh(FLOWER_TREE_MODEL, 9.3, TRUNK, flower), 24, track, radius,
+				rng, 0.8, 1.2, false)
 
 
 ## Plants along the forest edge, right next to the sand.
 static func _build_forest_edge(parent: Node3D, track: IslandTrack,
 		rng: RandomNumberGenerator) -> void:
-	# Coconut palms leaning out over the beach: one smooth, curved trunk.
-	var st := MeshKit.begin()
-	var trunk: Array[Vector3] = []
-	for j in 13:
-		var s := j / 12.0
-		trunk.append(Vector3(3.3 * s * s, 8.6 * s, 0))
-	var top: Vector3 = trunk[-1]
-	_tube(st, trunk, 0.25, 0.15, Color("8a6a45"))
-	_add_fronds(st, top, 8, 1.0, Color("4f9a36"))
-	for k in 3:
-		var a := TAU * k / 3.0
-		MeshKit.add(st, MeshKit.sphere(0.2, 6, 4),
-				_at(top + Vector3(cos(a) * 0.3, -0.35, sin(a) * 0.3)), Color("6b4a22"))
+	# Coconut palms leaning out over the beach (+X turns to the sea below).
+	var palm := ModelKit.mesh(PALM_MODEL, 9.5, Color("8a6a45"), Color("4f9a36"), Vector2.ZERO, 2.5)
 	var palms: Array[Transform3D] = []
 	for n in 170:
 		var i := rng.randi_range(0, IslandTrack.SAMPLES - 1)
@@ -262,10 +251,10 @@ static func _build_forest_edge(parent: Node3D, track: IslandTrack,
 		var lean := atan2(r.y, r.x) + rng.randf_range(-0.5, 0.5)
 		var basis := Basis(Vector3.UP, -lean).scaled(Vector3.ONE * rng.randf_range(0.8, 1.3))
 		palms.append(Transform3D(basis, _v3(p, track.ground_height(i, palm_lateral) - 0.1)))
-	_multimesh(parent, st.commit(), palms, false, rng)
+	_multimesh(parent, palm, palms, false, rng)
 
 	# Banana plants: big leaves on a short green stem.
-	st = MeshKit.begin()
+	var st := MeshKit.begin()
 	MeshKit.add(st, MeshKit.cylinder(0.22, 0.16, 2.6, 6), _at(Vector3(0, 1.3, 0)), Color("6f8f3a"))
 	for k in 6:
 		var a := TAU * k / 6.0 + 0.3
@@ -353,31 +342,6 @@ static func _scatter_edge(parent: Node3D, mesh: Mesh, count: int, track: IslandT
 	return transforms
 
 
-## A smooth tube along a path (palm trunks), tapering from `r0` to `r1`.
-static func _tube(st: SurfaceTool, path: Array[Vector3], r0: float, r1: float, color: Color,
-		radial := 10) -> void:
-	var rings := []
-	var last := path.size() - 1
-	for n in path.size():
-		var along := (path[mini(n + 1, last)] - path[maxi(n - 1, 0)]).normalized()
-		var u := along.cross(Vector3.FORWARD).normalized()
-		var v := along.cross(u)
-		var radius := lerpf(r0, r1, float(n) / last)
-		var ring := []
-		for k in radial + 1:
-			var a := TAU * k / radial
-			var out := u * cos(a) + v * sin(a)
-			ring.append([path[n] + out * radius, out])
-		rings.append(ring)
-	for n in last:
-		for k in radial:
-			for corner: Array in [[n, k], [n + 1, k], [n + 1, k + 1], [n, k], [n + 1, k + 1], [n, k + 1]]:
-				var point: Array = rings[corner[0]][corner[1]]
-				st.set_color(color)
-				st.set_normal(point[1])
-				st.add_vertex(point[0])
-
-
 static func _add_fronds(st: SurfaceTool, top: Vector3, count: int, length: float,
 		color: Color) -> void:
 	for k in count:
@@ -390,16 +354,12 @@ static func _add_fronds(st: SurfaceTool, top: Vector3, count: int, length: float
 				color if k % 2 == 0 else color.darkened(0.12))
 
 
+## A boulder 1.1 m tall and 2.6 x 2.2 m wide, centered, so it fills the circle
+## that `_add_rock_obstacle` blocks. Without moss, the cap is a darker stone.
 static func _boulder_mesh(mossy: bool) -> Mesh:
-	var st := MeshKit.begin()
 	var stone := Color("8a857c")
-	MeshKit.add(st, MeshKit.sphere(1.0, 7, 4), _at(Vector3(0, 0.3, 0), Vector3(1.3, 0.8, 1.0)), stone)
-	MeshKit.add(st, MeshKit.sphere(0.7, 6, 4), _at(Vector3(0.8, 0.2, 0.4), Vector3(1.0, 0.7, 1.1)),
-			stone.darkened(0.1))
-	if mossy:
-		MeshKit.add(st, MeshKit.sphere(0.9, 7, 3), _at(Vector3(-0.1, 0.75, 0), Vector3(1.2, 0.3, 0.9)),
-				Color("5c7f34"))
-	return st.commit()
+	return ModelKit.mesh(BOULDER_MODEL, 1.1, stone, Color("5c7f34") if mossy else stone.darkened(0.12),
+			Vector2(2.6, 2.2))
 
 
 # --- Beach and sea --------------------------------------------------------------
@@ -634,11 +594,10 @@ static func _varied(p: Vector2, y: float, rng: RandomNumberGenerator, scale_min:
 	return Transform3D(tilt * Basis(Vector3.UP, rng.randf() * TAU).scaled(shape), _v3(p, y))
 
 
-## A boulder blocks a circle about the size of its two stones.
+## A boulder blocks a circle about its size (see `_boulder_mesh`).
 static func _add_rock_obstacle(track: IslandTrack, xform: Transform3D) -> void:
 	var size := xform.basis.get_scale()
-	var center := Vector2(xform.origin.x, xform.origin.z) \
-			+ Vector2(xform.basis.x.x, xform.basis.x.z) * 0.3
+	var center := Vector2(xform.origin.x, xform.origin.z)
 	# Height above the ground it stands on (jumps are measured from the ground).
 	track.add_obstacle(center, 1.2 * maxf(size.x, size.z), 1.0 * size.y)
 

@@ -16,6 +16,8 @@ const GRASS := Color("4f7a3c")
 const BIKE_LANE := Color("b5473a")
 const CITY_GROUND := Color("6d6e70")
 const TRUNK := Color("5a4632")
+## Leafy tree made with Meshy (ModelKit, ADR 0025).
+const TREE_MODEL := "res://assets/models/common/broadleaf_tree.glb"
 const LEAVES := [Color("3d6b2f"), Color("4a7a36"), Color("355f2a")]
 const BUILDING_COLORS := [Color("b8b4ab"), Color("9ea3a8"), Color("cfc6b5"), Color("8a8f96"),
 		Color("d8d2c4"), Color("7d8790"), Color("a89c8a"), Color("c4c9cc"), Color("6f7a86")]
@@ -187,13 +189,10 @@ static func _build_median(parent: Node3D) -> void:
 
 # --- Trees, lamps, buildings -----------------------------------------------------------
 
+## A street tree, 6 m tall: a trunk with branches and a crown of round puffs
+## (Meshy model, ModelKit). Paris and the Black Forest use it too.
 static func _tree_mesh(leaves: Color) -> Mesh:
-	var st := MeshKit.begin()
-	MeshKit.add(st, MeshKit.cylinder(0.18, 0.13, 3.2, 7), _at(Vector3(0, 1.6, 0)), TRUNK)
-	MeshKit.add(st, MeshKit.sphere(1.8, 10, 6), _at(Vector3(0, 4.2, 0), Vector3(1.0, 0.85, 1.0)), leaves)
-	MeshKit.add(st, MeshKit.sphere(1.2, 9, 5), _at(Vector3(0.9, 4.9, 0.4)), leaves.lightened(0.08))
-	MeshKit.add(st, MeshKit.sphere(1.1, 9, 5), _at(Vector3(-0.8, 4.7, -0.5)), leaves.darkened(0.08))
-	return MeshKit.finish(st)
+	return ModelKit.mesh(TREE_MODEL, 6.0, TRUNK, leaves)
 
 
 static func _lamp_mesh() -> Mesh:

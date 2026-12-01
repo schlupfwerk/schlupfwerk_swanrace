@@ -411,6 +411,14 @@ descida:
   (`shaders/feather.gdshader`) com cor sólida ou gradiente vertical; os acessórios são
   peças simples já presentes no modelo, ligadas/desligadas e recoloridas. Sem textura
   nem modelo novo por item. Todo item tem um **id fixo que nunca muda**.
+- **Modelos do Meshy no cenário (ADR 0025):** algumas peças repetidas (coqueiro, ipê e pedra da Ilha,
+  pinheiro e pedra dos Alpes, árvore de rua de São Paulo e Paris, lanterna de Tóquio; a Floresta
+  Alemã, densa, continua toda no código para não perder FPS) são `.glb` em `assets/models/` (LFS), gerados no Meshy (smart
+  topology, `meshy-t2`, sem textura, 500–2.000 triângulos) e pintados no código por `ModelKit` (peça
+  que toca o chão = cor de baixo, as outras = cor de cima; neve e gelo opcionais), com o mesmo
+  material toon e MultiMesh. Peça só troca se ficar claramente melhor e sem perder FPS; prompts pedem
+  **poucas formas grandes e lisas** (copa de muitas pecinhas vira "cristal"). Modelo novo precisa do
+  `.import`: se o `--import` não pegar, `touch` no `.glb` e `godot --headless --editor --quit-after 3000`.
 - **Trabalho fora da thread principal** (renderizar músicas etc.) sempre por `Background.run`
   (autoload), nunca `WorkerThreadPool.add_task` direto: tarefa que ninguém espera faz o jogo dar
   crash ao fechar. Ao fechar, o `Background` espera as tarefas atendendo o `RenderingServer`
