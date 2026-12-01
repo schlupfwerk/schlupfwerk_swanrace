@@ -32,7 +32,7 @@ func _ready() -> void:
 	_body.position = Vector3(0, -HEIGHT * 0.5, 0)
 	_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_body)
-	_smoke.amount = 40
+	_smoke.amount = 16
 	_smoke.lifetime = 1.4
 	_smoke.local_coords = false
 	# Out of the back (+X), behind the fins.

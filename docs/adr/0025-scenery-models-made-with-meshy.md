@@ -64,11 +64,15 @@ current meshes side by side and measured FPS along the track:
 ## Consequences
 
 - Now from Meshy: palms, boulders and flowering trees on the island; pines and
-  rocks in the Alps; the street trees of São Paulo and Paris; the stone
-  lanterns of Tokyo (their windows are painted lit, as before). Kept in code:
-  the whole Black Forest (its pines and leafy trees: the Meshy pine cost about
-  6% FPS there on the Android emulator), Tokyo's cherry trees, Rio's palms
-  (already detailed) and the rest of the scenery.
+  rocks in the Alps; the stone lanterns of Tokyo (remeshed to 314 triangles;
+  their windows are painted lit, as before). Kept in code: the whole Black
+  Forest (its pines and leafy trees: the Meshy pine cost about 6% FPS there on
+  the Android emulator), the street trees of São Paulo and Paris (2,200
+  triangles x about 80 trees cost about 10% on a Galaxy S23), Tokyo's cherry
+  trees, Rio's palms (already detailed) and the rest of the scenery.
+- On a real phone (Galaxy S23) runs vary a lot with heat and order: compare
+  old and new builds alternated (old, new, old, new), never one block after
+  the other (a first, blocked run showed false 30-44% drops).
 - Android emulator (arm64, Mac mini M4, 6 swans, average FPS over 45 s of
   race, after → before): island 34.1 → 31.2, Alps 34.4 → 33.7, São Paulo
   31.8 → 31.4, Paris 33.6 → 32.4, Tokyo 34.9 → 31.3. The emulator varies by
@@ -81,6 +85,5 @@ current meshes side by side and measured FPS along the track:
   recolored per variant; building a map takes up to about 0.1 s longer.
 - New models must be imported by Godot before they load (`.import` next to
   each `.glb`, committed).
-- Still to check: FPS on the Samsung S23 (the owner tests it).
 - A model that looks wrong can always go back to the procedural mesh: the
   callers only ask for a `Mesh`.
