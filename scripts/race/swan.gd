@@ -269,7 +269,7 @@ func _respawn() -> void:
 
 ## A pet in the bag makes noise now and then (and when the swan bumps).
 func _update_pet(delta: float) -> void:
-	var sound: AudioStreamWAV = null
+	var sound: AudioStream = null
 	if look.is_wearing("dog_bag"):
 		sound = Sfx.bark()
 	elif look.is_wearing("cat_bag"):

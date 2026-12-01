@@ -149,7 +149,9 @@ prioridade.
 - **Efeitos:** ao **acelerar**, solta um rastro de fumaça/poeira; ao **frear**, abre as
   asas e solta um vento; ao **cair de um pulo**, o corpo achata e solta um anel de poeira.
 - **Sons:** passos na areia (grãos + baque, 4 variações sorteadas), pulo, aterrissagem
-  e batida no mato. Por enquanto são sintetizados no código (`scripts/audio/sfx.gd`).
+  e batida no mato. Sintetizados no código (`scripts/audio/sfx.gd`); um arquivo gravado em
+  `assets/sfx/` com o nome do som (ex.: `honk.ogg`, `step_1.ogg`; lista em `assets/sfx/README.md`)
+  substitui o sintetizado. Os gravados vêm do Ludo (ludo.ai), creditados em `assets/CREDITS.md`.
 - **Música provisória da Ilha Deserta:** composta e sintetizada no código
   (`scripts/audio/island_music.gd`: ukulele, steel guitar, baixo e chocalho, clima
   havaiano), gerada numa thread e guardada em `user://`. Será trocada pela definitiva.
@@ -513,6 +515,7 @@ O `LICENSE-EXCEPTION.md` cobre o Steam ("similar distribution platforms").
   `godot --headless --path . --script res://scripts/tools/make_app_icon.gd`), que grava os PNGs em
   `assets/icon/`. Mudou o desenho? Edite o script e rode de novo; não edite os PNGs à mão.
   - `icon_1024.png`: ícone do projeto (`application/config/icon`) e o da App Store no iOS.
+  - `icon_512.png`: ícone da loja no Google Play Console (512 × 512, PNG).
   - Android: `android_main_192.png` (ícone antigo) e o ícone adaptativo em camadas
     (`android_foreground_432.png`, `android_background_432.png`, `android_monochrome_432.png`),
     nos dois presets de Android (`launcher_icons/*`). O desenho da frente fica dentro da zona
