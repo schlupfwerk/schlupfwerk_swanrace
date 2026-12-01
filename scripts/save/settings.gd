@@ -66,6 +66,8 @@ var window_mode := WindowMode.WINDOWED
 var resolution := Vector2i(1280, 720)
 var monitor := 0
 var quality := Quality.HIGH
+## HardwareTier.detect(), once.
+var _detected = null
 var render_scale := 1.0
 var msaa := 4
 var smoothing := Smoothing.FXAA
@@ -102,7 +104,12 @@ var _sound_toast_tween: Tween
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_set_platform_defaults()
-	load_settings()
+	if FileAccess.file_exists(SAVE_PATH):
+		load_settings()
+	else:
+		# First run: the graphics preset fits this device (HardwareTier); saved
+		# now, so later the player's own choice always wins.
+		save_settings()
 	apply_language()
 	if _apply_gpu_choice():
 		return
@@ -170,7 +177,7 @@ func reset_to_defaults() -> void:
 			"fov", "master_volume", "music_volume", "sfx_volume", "mute_in_background", "sound_on"]:
 		set(property, get_script().get_property_default_value(property))
 	_set_platform_defaults()
-	set_quality(Quality.HIGH if is_desktop() else Quality.MEDIUM)
+	set_quality(detected_quality())
 	gpu_index = keep_gpu
 	apply_all()
 
@@ -540,8 +547,15 @@ func load_settings() -> void:
 
 
 func _set_platform_defaults() -> void:
-	if not is_desktop():
-		_load_preset(Quality.MEDIUM)
+	_load_preset(detected_quality())
+
+
+## The preset that fits this device (first run and "Restore defaults").
+func detected_quality() -> Quality:
+	if _detected == null:
+		_detected = HardwareTier.detect()
+		print("Hardware: %s -> quality %s" % [_detected.reason, Quality.keys()[_detected.quality]])
+	return _detected.quality
 
 
 func _screen() -> int:

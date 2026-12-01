@@ -216,6 +216,11 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
 - **Geral:** idioma.
 - **Vídeo:** modo de tela (janela, tela cheia, tela cheia exclusiva), resolução (em
   janela), monitor, qualidade **Baixa/Média/Alta** (ou Personalizada), campo de visão.
+- **Qualidade automática no primeiro uso** (`HardwareTier`): sem `settings.cfg`, o jogo escolhe o preset pela
+  placa de vídeo, memória e processador e grava na hora; depois vale o que o jogador escolher (por conta
+  dele). "Restaurar padrão" volta ao detectado. PC: Baixa (integrada fraca, software), Média (integrada boa,
+  Steam Deck), Alta (dedicada, Apple M), Ultra (dedicada forte, 16 GB, 8 núcleos; notebook só xx80/xx90).
+  Celular: no máximo Média (o S23 roda 40–70 FPS nela); Baixa em aparelho fraco e no emulador.
 - **Vídeo, avançado:** mostrar FPS e frequência da tela, VSync, limite de FPS, escala de
   renderização, antisserrilhamento (MSAA), sombras, detalhes do cenário (quantas árvores e
   enfeites aparecem: grupo `scenery_detail`), placa de vídeo.
