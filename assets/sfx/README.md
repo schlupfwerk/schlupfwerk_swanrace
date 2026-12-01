@@ -48,8 +48,8 @@ stays funny and cartoonish.
 | `meow` | cat in the bag (horn and now and then) | recorded (Ludo) |
 | `start_beep` | red start lights ("tu") | recorded (Ludo) |
 | `start_go` | green start light ("tuuuu") | recorded (Ludo) |
-| `whistle` | crossing the finish line (about 2 s) | synthesized (the Ludo take was 0.3 s) |
-| `waves` | sea on the Desert Island (loop, 8–10 s) | synthesized (the Ludo take was 0.5 s) |
+| `whistle` | crossing the finish line (about 2 s) | recorded (Ludo) |
+| `waves` | sea on the Desert Island (loop) | recorded (Ludo) |
 | `crowd_cheer` | crowd roar at the Colosseum | recorded (Ludo) |
 | `crowd_murmur` | crowd waiting at the Colosseum (loop) | recorded (Ludo) |
 | `moo` | cows in the Swiss Alps | recorded (Ludo) |
