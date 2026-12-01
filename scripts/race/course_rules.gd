@@ -22,8 +22,9 @@ const PAST_OBSTACLE := 1.2
 ## Speed kept when running straight into a fence (scaled by how straight).
 const FENCE_LOSS := 0.8
 ## Walls that daze (CourseTrack.daze_sides): how straight into the wall
-## (sine of the angle, ~5°) a swan must run to be dazed; less only slides.
-const FENCE_DAZE_ANGLE := 0.08
+## (sine of the angle, ~20°) a swan must run to be dazed; less only slides
+## (head-on stops it, brushing it in a curve only slides, as on the island).
+const FENCE_DAZE_ANGLE := 0.34
 ## After a wall daze: how far from the wall the swan starts again (m), and for
 ## how long after it wakes up the walls only slide it (s).
 const WALL_DAZE_BACK := 3.0
@@ -118,9 +119,12 @@ static func _keep_inside(swan: Swan, track: CourseTrack, i: int, distance: float
 	# A broken stretch of the fence: nothing to hold the swan (it may fall).
 	if track.edge_open(distance, side):
 		return
-	var back := track.edge(i, clampf(lateral, low, high))
-	swan.motor.position.x = back.x
-	swan.motor.position.z = back.y
+	# Back inside sideways only, keeping how far along it went: putting it on the
+	# sample's cross line instead pulled it back a little on every tick of a
+	# curve, and a swan running along the wall stood still (stuck).
+	var back := track.right(i) * (clampf(lateral, low, high) - lateral)
+	swan.motor.position.x += back.x
+	swan.motor.position.z += back.y
 	var outward := track.right(i) * side
 	var forward := Vector2(swan.motor.forward().x, swan.motor.forward().z)
 	var into := forward.dot(outward)

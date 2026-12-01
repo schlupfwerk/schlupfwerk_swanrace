@@ -294,9 +294,10 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
 - **Mato:** **bate**, a velocidade vai a **0**, balança a cabeça com estrelinhas e se
   vira de volta para a direção da corrida. Leva **2,5 s** para se recuperar.
 - **Nunca na contramão:** o cisne não consegue virar mais de 80° da direção da pista.
-- **Paredes e guard-rails dos mapas ponta a ponta** (`CourseRules._keep_inside`): encostando, o cisne
-  perde velocidade **só no toque** (antes perdia a cada tick e ficava grudado, quase parado) e é virado
-  um pouco para dentro. Nas paredes que atordoam (`daze_sides`: Floresta Alemã, Paris, Muralha, Andes,
+- **Paredes e guard-rails dos mapas ponta a ponta** (`CourseRules._keep_inside`): passando do limite, o
+  cisne é empurrado **só de lado** de volta (antes era posto no ponto da pista atrás dele e, colado na
+  parede numa curva, corria parado), perde velocidade **só no toque** e é virado um pouco para dentro.
+  Só **bater de frente** (mais de ~20°) atordoa; raspando de lado numa curva, desliza. Nas paredes que atordoam (`daze_sides`: Floresta Alemã, Paris, Muralha, Andes,
   Coliseu), batendo de frente ele fica tonto, **reaparece ~30% da largura para dentro** (mín. 3 m) e
   por 1,5 s depois de acordar a parede só o faz deslizar (`Swan.wall_grace`): na curva ele não fica
   batendo na mesma parede sem sair.
@@ -430,8 +431,8 @@ descida:
   peças simples já presentes no modelo, ligadas/desligadas e recoloridas. Sem textura
   nem modelo novo por item. Todo item tem um **id fixo que nunca muda**.
 - **Modelos do Meshy no cenário (ADR 0025):** algumas peças repetidas (coqueiro, ipê e pedra da Ilha,
-  pinheiro e pedra dos Alpes, árvore de rua de São Paulo e Paris, lanterna de Tóquio; a Floresta
-  Alemã, densa, continua com as árvores no código para não perder FPS; com textura, por
+  pinheiro e pedra dos Alpes, lanterna de Tóquio; a Floresta Alemã e as árvores de rua de São Paulo e
+  Paris continuam no código para não perder FPS no celular; com textura, por
   `ModelKit.textured`: vaca, cabra, veado e javali, o cachorrinho e o gatinho das bolsas, e os
   planetas e a estação do Circuito Sideral) são `.glb` em `assets/models/` (LFS), gerados no Meshy (smart
   topology, `meshy-t2`, sem textura, 500–2.000 triângulos) e pintados no código por `ModelKit` (peça
