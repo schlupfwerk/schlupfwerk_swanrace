@@ -169,7 +169,7 @@ prioridade.
 
 ## Menu (home, `scenes/home.tscn`)
 - **No PC**, a aba Correr tem **Sair do jogo** (pede confirmação: aperta de novo).
-- **Aba Schlupfwerk** (a 4ª): logo, textos do site sobre o estúdio e o botão **Site da Schlupfwerk**
+- **Aba Quem somos / About us** (a 4ª; só o botão tem esse nome, o painel continua o da Schlupfwerk): logo, textos do site sobre o estúdio e o botão **Site da Schlupfwerk**
   (abre https://schlupfwerk.com/pt ou /en). **Sem botão de café/doação dentro do jogo**: as lojas
   (principalmente a Apple) rejeitam links de gorjeta; o site tem a página do café.
 - **Abas no topo:** **Meus personagens | Correr | Configurações**. Troca pelas **setas**: ↑ no topo
@@ -180,10 +180,16 @@ prioridade.
   (`DemoRace.MAP_TIME`) por outro sorteado (nunca o mesmo duas vezes seguidas), largando de um ponto
   qualquer do mapa. Montar o cenário de um mapa leva de 0,1 a 4 s, então o próximo é montado numa
   thread (`Background.run`) enquanto o atual aparece; depois ele entra na cena escondido e pausado,
-  aos poucos (poucos nós e um cisne por quadro), e a troca só o mostra, sem congelar a tela. Até o
-  primeiro ficar pronto, aparece só o céu. O nome do mapa aparece no canto inferior direito (só na
-  aba Correr). O drone mira na altura real do terreno. Cada mapa traz o próprio céu e sol; o editor de
-  personagens usa o céu de dia na própria câmera.
+  aos poucos (poucos nós e um cisne por quadro), e a troca só o mostra, sem congelar a tela. O
+  **primeiro** mapa sai só dos que montam rápido no celular (`DemoRace.FIRST_MAPS`: Sideral e Andes,
+  1–2 s no S23; Tóquio, Rio e Muralha levam 20–26 s lá). Até ele ficar pronto, o drone olha o céu
+  azul acima do horizonte (não o chão marrom do céu). O nome do mapa aparece no canto inferior direito
+  (só na aba Correr). O drone mira na altura real do terreno. Cada mapa traz o próprio céu e sol; o
+  editor de personagens (e o seletor "Correr assim") usa o céu de dia na própria câmera e o próprio
+  sol, e a demo fica escondida enquanto ele aparece (senão os planetas do Sideral apareciam atrás).
+- **Pórticos de largada/chegada:** quadriculado feito de geometria com cor por vértice
+  (`IslandScenery.checker_banner_mesh`, `checker_cell`), nunca textura: a textura minúscula numa
+  `BoxMesh` saía esticada e borrada no celular.
 - **Correr:** voltas, corredores (1 a 12) e dificuldade, e o botão **CORRER** (A/Cruz, Enter ou
   Start). Ele abre o **seletor de personagem**: "Correr assim" começa a corrida; "Personalizar" vai
   para Meus personagens com aquele personagem.

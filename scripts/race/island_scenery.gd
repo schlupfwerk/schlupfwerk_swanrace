@@ -29,6 +29,7 @@ const FOREST_RINGS := 24
 const GREENS := [Color("2f6b2a"), Color("3f7f2f"), Color("4f8f35"), Color("2a5a26"),
 		Color("5c9a3a"), Color("6f9f4a")]
 const TRUNK := Color("6b4a2e")
+const CHECKER_DARK := Color("1d1d22")
 ## Scenery models made with Meshy (ModelKit, ADR 0025).
 const PALM_MODEL := "res://assets/models/island/coconut_palm.glb"
 const FLOWER_TREE_MODEL := "res://assets/models/island/yellow_ipe.glb"
@@ -463,7 +464,6 @@ static func _build_start_line(parent: Node3D, track: IslandTrack) -> void:
 	# height of the sand right under it (front and back edges too, the line is
 	# on a slope), so no part of it sinks into the sand.
 	var st := MeshKit.begin()
-	var steps := 48
 	# Heights from the drawn sand mesh (straight between its profile points),
 	# not the smooth ground: where the two differ the mesh would cover the line.
 	var corner := func(lateral: float, along: float) -> Vector3:
@@ -472,20 +472,17 @@ static func _build_start_line(parent: Node3D, track: IslandTrack) -> void:
 				_profile_height(_beach_profile(track, i + 1), lateral))
 		height = maxf(height, track.ground_height_at(fposmod(along, IslandTrack.LAP_LENGTH), lateral))
 		return _v3(track.edge(0, lateral), height + 0.05) + forward * along
-	for n in steps:
-		var l0 := lerpf(left_edge, right_edge, float(n) / steps)
-		var l1 := lerpf(left_edge, right_edge, float(n + 1) / steps)
-		var u0 := float(n) / steps
-		var u1 := float(n + 1) / steps
-		var quad := [[corner.call(l0, -0.4), Vector2(u0, 0)], [corner.call(l1, -0.4), Vector2(u1, 0)],
-				[corner.call(l1, 0.4), Vector2(u1, 1)], [corner.call(l0, 0.4), Vector2(u0, 1)]]
-		for k: int in [0, 1, 2, 0, 2, 3]:
-			st.set_uv(quad[k][1])
-			st.set_normal(Vector3.UP)
-			st.add_vertex(quad[k][0])
-	var stripe_mat := _checker_material(int(width), 1)
-	stripe_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add_mesh(parent, st.commit(), stripe_mat, false)
+	# Two rows of squares about 1 m wide, 0.4 m deep.
+	var columns := maxi(int(width), 2)
+	for n in columns:
+		var l0 := lerpf(left_edge, right_edge, float(n) / columns)
+		var l1 := lerpf(left_edge, right_edge, float(n + 1) / columns)
+		for row in 2:
+			var a0 := -0.4 + 0.4 * row
+			var a1 := a0 + 0.4
+			checker_cell(st, [corner.call(l0, a0), corner.call(l1, a0), corner.call(l1, a1),
+					corner.call(l0, a1)], (n + row) % 2 == 1)
+	_add_mesh(parent, st.commit(), checker_material(), false)
 
 	# Banner on two posts, level, above the highest post.
 	var left_ground := track.ground_height(0, left_edge)
@@ -501,14 +498,12 @@ static func _build_start_line(parent: Node3D, track: IslandTrack) -> void:
 		post.position = _v3(track.edge(0, side[0]), side[1] + height / 2.0)
 		post.material_override = wood
 		parent.add_child(post)
-	var banner_mesh := BoxMesh.new()
-	banner_mesh.size = Vector3(width, 1.5, 0.15)
 	var banner := MeshInstance3D.new()
-	banner.mesh = banner_mesh
+	banner.mesh = checker_banner_mesh(Vector3(width, 1.5, 0.15), maxi(int(width / 0.75), 2), 2)
 	var middle := (left_edge + right_edge) / 2.0
 	banner.transform = Transform3D(Basis(right, Vector3.UP, right.cross(Vector3.UP)),
 			_v3(track.edge(0, middle), banner_y))
-	banner.material_override = _checker_material(int(width * 0.7), 2)
+	banner.material_override = checker_material()
 	parent.add_child(banner)
 
 # --- Helpers ------------------------------------------------------------
@@ -552,18 +547,46 @@ static func _ground_material() -> StandardMaterial3D:
 	return mat
 
 
-static func _checker_material(columns: int, rows: int) -> StandardMaterial3D:
-	var image := Image.create(maxi(columns, 2), rows, false, Image.FORMAT_RGB8)
-	for x in maxi(columns, 2):
-		for y in rows:
-			image.set_pixel(x, y, Color.WHITE if (x + y) % 2 == 0 else Color("1d1d22"))
-	var mat := StandardMaterial3D.new()
-	# Crisp squares up close, mipmaps far away: no shimmering or moiré.
-	image.generate_mipmaps()
-	mat.albedo_texture = ImageTexture.create_from_image(image)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
-	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+## The checkered banner of a start gate: a white block `size` big with black
+## squares on both faces, `columns` across and `rows` high. Built from vertex
+## colors, not a texture, so the squares stay sharp on every screen (a tiny
+## texture on a BoxMesh came out stretched and blurred on phones).
+static func checker_banner_mesh(size: Vector3, columns: int, rows: int) -> Mesh:
+	var st := MeshKit.begin()
+	var box := BoxMesh.new()
+	box.size = size
+	MeshKit.add(st, box, Transform3D.IDENTITY, Color.WHITE)
+	var cell := Vector2(size.x / columns, size.y / rows)
+	for side: float in [1.0, -1.0]:
+		var z := side * (size.z * 0.5 + 0.005)
+		for c in columns:
+			for r in rows:
+				if (c + r) % 2 == 0:
+					continue
+				var x0 := -size.x * 0.5 + c * cell.x
+				var y0 := -size.y * 0.5 + r * cell.y
+				var corners := [Vector3(x0, y0, z), Vector3(x0 + cell.x, y0, z),
+						Vector3(x0 + cell.x, y0 + cell.y, z), Vector3(x0, y0 + cell.y, z)]
+				for k: int in [0, 1, 2, 0, 2, 3]:
+					st.set_color(CHECKER_DARK)
+					st.set_normal(Vector3(0, 0, side))
+					st.add_vertex(corners[k])
+	return st.commit()
+
+
+## The material for the checkered banner and line: vertex colors, both sides.
+static func checker_material() -> StandardMaterial3D:
+	var mat := MeshKit.vertex_color_material()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return mat
+
+
+## One checker cell of a start line on the ground, dark or white.
+static func checker_cell(st: SurfaceTool, corners: Array, dark: bool) -> void:
+	for k: int in [0, 1, 2, 0, 2, 3]:
+		st.set_color(CHECKER_DARK if dark else Color.WHITE)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(corners[k])
 
 
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,

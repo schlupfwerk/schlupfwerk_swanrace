@@ -18,6 +18,9 @@ extends Node3D
 signal map_changed(name_key: String)
 
 const MAP_TIME := 20.0
+## Maps the first round picks from: they build in 1 to 2 s on a Galaxy S23
+## (Tokyo, Rio and the Great Wall took 21 to 26 s there, about 1 s on a PC).
+const FIRST_MAPS: Array[String] = ["sidereal_circuit", "andes"]
 ## Time per frame spent putting the next map in the tree (at least one step).
 const STAGING_BUDGET_USEC := 4000
 const RACERS := 8
@@ -64,8 +67,16 @@ func _ready() -> void:
 	Scenery.add_environment(_waiting_sky)
 	add_child(_waiting_sky)
 	_camera.position = Vector3(0, DRONE_HEIGHT, DRONE_BACK)
-	_camera.look_at(Vector3.ZERO)
+	_look_at_waiting_sky()
 	_prepare_next()
+
+
+## Until the first map is ready (a few seconds on a phone), the drone looks a
+## little above the horizon, turning slowly: blue sky and the sun, not the
+## brown lower half of the sky.
+func _look_at_waiting_sky() -> void:
+	var ahead := Vector3(sin(_orbit), 0.2, -cos(_orbit))
+	_camera.look_at(_camera.position + ahead)
 
 
 func make_current() -> void:
@@ -95,9 +106,14 @@ func _prepare_next() -> void:
 		return
 	_building = true
 	var choices: Array[String] = []
-	for entry: Dictionary in Maps.LIST:
-		if entry.id != _map_id:
-			choices.append(entry.id)
+	if _map_id.is_empty():
+		# The first one from the maps that build fast on a phone, so the race
+		# shows in a second or two (the busiest maps take 20 s or more there).
+		choices.assign(FIRST_MAPS)
+	else:
+		for entry: Dictionary in Maps.LIST:
+			if entry.id != _map_id:
+				choices.append(entry.id)
 	var id: String = choices[_rng.randi() % choices.size()]
 	var me: WeakRef = weakref(self)
 	Background.run(func() -> void:
@@ -283,6 +299,9 @@ func _pack_center() -> Vector3:
 ## High above and behind the pack, slowly circling, looking down.
 func _move_drone(delta: float) -> void:
 	if _swans.is_empty():
+		if _map_id.is_empty():
+			_orbit += delta * DRONE_ORBIT if delta < 1.0 else 0.0
+			_look_at_waiting_sky()
 		return
 	_orbit += delta * DRONE_ORBIT if delta < 1.0 else 0.0
 	_focus = _focus.lerp(_pack_center(), 1.0 - exp(-2.0 * delta))

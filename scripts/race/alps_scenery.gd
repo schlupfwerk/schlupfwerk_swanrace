@@ -499,25 +499,21 @@ static func _build_gate(parent: Node3D, course: CourseTrack, distance: float, tr
 	var forward := Vector3(t2.x, 0, t2.y)
 	var ground := course.ground_height_at(distance, 0.0)
 
+	# Two rows of squares about 1 m wide, 0.4 m deep, on the ground.
 	var st := MeshKit.begin()
-	var steps := 32
-	for n in steps:
-		var l0 := lerpf(left, right, float(n) / steps)
-		var l1 := lerpf(left, right, float(n + 1) / steps)
-		var quad := []
-		for corner: Array in [[l0, -0.4, 0.0, 0.0], [l1, -0.4, 1.0, 0.0], [l1, 0.4, 1.0, 1.0],
-				[l0, 0.4, 0.0, 1.0]]:
-			var lateral: float = corner[0]
-			var y := course.ground_height_at(distance + corner[1], lateral) + 0.05
-			quad.append([_v3(course.edge(i, lateral), y) + forward * corner[1],
-					Vector2(lerpf(float(n) / steps, float(n + 1) / steps, corner[2]), corner[3])])
-		for k: int in [0, 1, 2, 0, 2, 3]:
-			st.set_uv(quad[k][1])
-			st.set_normal(Vector3.UP)
-			st.add_vertex(quad[k][0])
-	var stripe := _checker_material(int(width), 1)
-	stripe.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_add_mesh(parent, st.commit(), stripe, false)
+	var corner := func(lateral: float, along: float) -> Vector3:
+		var y := course.ground_height_at(distance + along, lateral) + 0.05
+		return _v3(course.edge(i, lateral), y) + forward * along
+	var columns := maxi(int(width), 2)
+	for n in columns:
+		var l0 := lerpf(left, right, float(n) / columns)
+		var l1 := lerpf(left, right, float(n + 1) / columns)
+		for row in 2:
+			var a0 := -0.4 + 0.4 * row
+			var a1 := a0 + 0.4
+			IslandScenery.checker_cell(st, [corner.call(l0, a0), corner.call(l1, a0), corner.call(l1, a1),
+					corner.call(l0, a1)], (n + row) % 2 == 1)
+	_add_mesh(parent, st.commit(), IslandScenery.checker_material(), false)
 
 	var banner_y := ground + 5.8
 	var post_mat := Scenery.flat(trim, 0.8)
@@ -529,13 +525,11 @@ static func _build_gate(parent: Node3D, course: CourseTrack, distance: float, tr
 		post.position = _v3(course.edge(i, lateral), foot + height / 2.0)
 		post.material_override = post_mat
 		parent.add_child(post)
-	var banner_mesh := BoxMesh.new()
-	banner_mesh.size = Vector3(width, 1.5, 0.15)
 	var banner := MeshInstance3D.new()
-	banner.mesh = banner_mesh
+	banner.mesh = IslandScenery.checker_banner_mesh(Vector3(width, 1.5, 0.15), maxi(int(width / 0.75), 2), 2)
 	banner.transform = Transform3D(Basis(across, Vector3.UP, across.cross(Vector3.UP)),
 			_v3(course.edge(i, (left + right) / 2.0), banner_y))
-	banner.material_override = _checker_material(int(width * 0.7), 2)
+	banner.material_override = IslandScenery.checker_material()
 	parent.add_child(banner)
 
 
@@ -628,10 +622,6 @@ static func _add_mesh(parent: Node3D, mesh: Mesh, mat: Material, shadows: bool) 
 
 static func _ground_material() -> StandardMaterial3D:
 	return IslandScenery._ground_material()
-
-
-static func _checker_material(columns: int, rows: int) -> StandardMaterial3D:
-	return IslandScenery._checker_material(columns, rows)
 
 
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3,
