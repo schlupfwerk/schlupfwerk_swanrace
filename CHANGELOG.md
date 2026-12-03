@@ -3,7 +3,16 @@
 All notable changes to Swan Race. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- README and the Windows and Linux LEIA-ME say "USB or Bluetooth controller (gamepad)" instead of
+  naming console brands. The in-game button hints are unchanged.
+
 ## [1.1.1] - not yet tagged
+
+Sent to Google Play on 2026-12-03 as build 105.
 
 ### Stores
 
