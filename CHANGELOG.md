@@ -5,6 +5,11 @@ All notable changes to Swan Race. The format follows
 
 ## [1.1.1] - not yet tagged
 
+### Stores
+
+- Swan Race is on Google Play: version 1.0.2 (build 101) was approved on 2026-12-03. The README
+  links to the store page.
+
 ### Build and CI
 
 - GitHub Actions updated to the Node.js 24 versions (`actions/checkout@v5`,
