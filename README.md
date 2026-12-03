@@ -57,6 +57,7 @@ protected your PC" (SmartScreen): click **More info**, then **Run anyway**. On L
 Steam Deck in desktop mode), extract the `.tar.gz` and run `SwanRace.x86_64`.
 
 - **Android:** [get it on Google Play](https://play.google.com/store/apps/details?id=com.schlupfwerk.swanrace).
+  Version 1.1.1 (Node.js 24 build update and graphics improvements) sent to the store on 2026-12-03.
 - **iPhone, iPad and Mac:** waiting for our organization account at Apple.
 - **Steam:** not planned. The game is free, and the Steam fee would be a cost with nothing to pay
   it back ([ADR 0033](docs/adr/0033-pc-builds-on-github-no-steam.md)).
