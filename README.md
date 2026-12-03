@@ -36,8 +36,8 @@ Janeiro, with more to come.
 
 Steering can also use the phone's tilt (optional, with calibration).
 
-Play with touch, keyboard or a controller (Xbox, PlayStation and generic
-Bluetooth controllers, also on phones). Switch any time: the game follows
+Play with touch, keyboard or a controller (USB or
+Bluetooth, also on phones). Switch any time: the game follows
 whatever you use.
 
 ## Status
@@ -102,8 +102,8 @@ Suíça, na Alemanha e no Rio de Janeiro.
 - **Sem itens pagos:** as skins são ganhas jogando. A única compra é uma
   gorjeta opcional, que não libera nada.
 - O progresso acompanha você pela sua conta Google ou Apple (no PC, o save fica no computador).
-- Jogue com toque, teclado ou controle (Xbox, PlayStation e controles
-  Bluetooth genéricos, inclusive no celular), trocando quando quiser.
+- Jogue com toque, teclado ou controle (USB ou
+  Bluetooth, inclusive no celular), trocando quando quiser.
 - Feito para **toda a família**.
 
 O código é **GPLv3** (com permissão extra para lojas de apps), os assets são

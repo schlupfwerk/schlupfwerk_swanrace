@@ -10,7 +10,7 @@ Isso acontece porque o jogo ainda não tem assinatura digital. Para abrir:
 clique em "Mais informações" e depois em "Executar assim mesmo".
 
 Controles: teclado (WASD ou setas, Espaço pula, Shift turbo, H buzina,
-M liga/desliga o som) ou controle de Xbox/PlayStation.
+M liga/desliga o som) ou controle (gamepad) USB ou Bluetooth.
 
 O jogo é totalmente gratuito, sem anúncios e sem compras. Ainda estamos
 testando as primeiras versões: espere bugs e mudanças. O progresso fica salvo em
@@ -27,7 +27,7 @@ Windows may show "Windows protected your PC" (SmartScreen) because the game
 is not digitally signed yet. To open it: click "More info", then "Run anyway".
 
 Controls: keyboard (WASD or arrows, Space jumps, Shift turbo, H horn,
-M sound on/off) or an Xbox/PlayStation controller.
+M sound on/off) or a USB or Bluetooth controller (gamepad).
 
 The game is completely free, with no ads and no purchases. We are still
 testing the first versions: expect bugs and changes. Progress is saved in
