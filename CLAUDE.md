@@ -27,8 +27,9 @@ Inspiração de formato: corridas no estilo Chocobo Racing, mas com identidade p
 - **Plataformas (ADR 0033):** Android, iOS, macOS e, no PC, **Windows e Linux** (build nativo, que também
   roda no Steam Deck), publicados no **GitHub Releases**. **Sem Steam:** o jogo é grátis e a taxa do
   Steam Direct (~R$ 500) seria só custo. Todas saem do mesmo projeto, só muda o preset de exportação.
-  Não há versão para navegador. O foco continua sendo o celular. **Android:** em teste, aguardando a
-  publicação na Google Play. **iOS e macOS:** aguardando a conta de organização na Apple (já há um
+  Não há versão para navegador. O foco continua sendo o celular. **Android:** aprovado na Google Play
+  (1.0.2-build00101, em 2026-12-03). Envios, aprovações e publicações nas lojas ficam em
+  `docs/store-releases.md`. **iOS e macOS:** aguardando a conta de organização na Apple (já há um
   Mac, o Mac mini de build).
 - **Offline primeiro:** o jogo inteiro funciona sem internet, contra bots.
 - **Sem anúncios e sem coleta de dados.** Placares e conquistas (Game Center e
