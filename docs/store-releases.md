@@ -8,8 +8,8 @@ informação.
 
 | Versão | Build | Enviada | Aprovada | Publicada | Observações |
 |---|---|---|---|---|---|
-| 1.0.2 | 00101 | | 2026-12-03 | | Primeira versão aprovada na Google Play |
-| 1.1.1 | | 2026-12-03 | | | Actions no Node.js 24; traz as melhorias gráficas da 1.1.0 |
+| 1.0.2 | 00101 | 2026-11-28 | 2026-12-03 | | Primeira versão aprovada na Google Play |
+| 1.1.1 | 00105 | 2026-12-03 | | | Actions no Node.js 24; traz as melhorias gráficas da 1.1.0 |
 
 ## iOS (App Store)
 
