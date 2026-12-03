@@ -12,7 +12,7 @@ adicione-o ao Steam como "jogo não Steam" para jogar no modo de jogo).
 Precisa de uma placa de vídeo com Vulkan.
 
 Controles: teclado (WASD ou setas, Espaço pula, Shift turbo, H buzina,
-M liga/desliga o som) ou controle de Xbox/PlayStation.
+M liga/desliga o som) ou controle (gamepad) USB ou Bluetooth.
 
 O jogo é totalmente gratuito, sem anúncios e sem compras. Ainda estamos
 testando as primeiras versões: espere bugs e mudanças. O progresso fica salvo em
@@ -32,7 +32,7 @@ it to Steam as a "non-Steam game" to play it in game mode).
 Needs a graphics card with Vulkan.
 
 Controls: keyboard (WASD or arrows, Space jumps, Shift turbo, H horn,
-M sound on/off) or an Xbox/PlayStation controller.
+M sound on/off) or a USB or Bluetooth controller (gamepad).
 
 The game is completely free, with no ads and no purchases. We are still
 testing the first versions: expect bugs and changes. Progress is saved in
