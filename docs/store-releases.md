@@ -1,0 +1,19 @@
+# Versões nas lojas
+
+Histórico de cada versão enviada às lojas: quando foi enviada, aprovada e publicada.
+Datas só com confirmação do dono do projeto (nunca estimadas). Campo vazio = ainda sem a
+informação.
+
+## Android (Google Play)
+
+| Versão | Build | Enviada | Aprovada | Publicada | Observações |
+|---|---|---|---|---|---|
+| 1.0.2 | 00101 | | 2026-12-03 | | Primeira versão aprovada na Google Play |
+| 1.1.1 | | 2026-12-03 | | | Actions no Node.js 24; traz as melhorias gráficas da 1.1.0 |
+
+## iOS (App Store)
+
+Aguardando a conta de organização na Apple.
+
+| Versão | Build | Enviada | Aprovada | Publicada | Observações |
+|---|---|---|---|---|---|

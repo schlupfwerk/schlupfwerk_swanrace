@@ -3,7 +3,22 @@
 All notable changes to Swan Race. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [1.1.0] - not yet tagged
+## [1.1.1] - not yet tagged
+
+### Stores
+
+- Swan Race is on Google Play: version 1.0.2 (build 101) was approved on 2026-12-03. The README
+  links to the store page.
+
+### Build and CI
+
+- GitHub Actions updated to the Node.js 24 versions (`actions/checkout@v5`,
+  `actions/upload-artifact@v5`): the Node.js 20 ones are being retired and showed a warning on
+  every build.
+
+## [1.1.0] - 2026-12-01
+
+Released as build 104.
 
 Bigger graphics and sound update. It also holds what was planned as 1.0.4, which was never
 released.
@@ -108,7 +123,8 @@ Released as build 101.
 - Deploy share organised as one folder per platform and per build. (#30)
 - The build mounts the deploy share again when its session has gone stale. (#36)
 
-[1.1.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...main
+[1.1.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...main
+[1.1.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...v1.1.0
 [1.0.3]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...main
 [1.0.2]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.0...v1.0.1

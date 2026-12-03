@@ -42,7 +42,7 @@ whatever you use.
 
 ## Status
 
-🐣 **Version 1.1.0**: playable on Windows; Android build in testing (touch controls). We are still testing the
+🐣 **Version 1.1.1**: playable on Android (Google Play), Windows and Linux; iOS waiting for the App Store. We are still testing the
 first versions. Twelve maps (the
 Desert Island with ramps, Swiss Alps, Rio Seafront, Sidereal Circuit, São Paulo, German Forest, Tokyo,
 Great Wall of China, the Andes, Egypt, the Colosseum of Rome and Paris), each with its own cheerful music,
@@ -56,7 +56,8 @@ free, no installation. On Windows, unzip it and open `SwanRace.exe`; Windows may
 protected your PC" (SmartScreen): click **More info**, then **Run anyway**. On Linux (also the
 Steam Deck in desktop mode), extract the `.tar.gz` and run `SwanRace.x86_64`.
 
-- **Android:** in testing, waiting for the Google Play release.
+- **Android:** [get it on Google Play](https://play.google.com/store/apps/details?id=com.schlupfwerk.swanrace).
+  Version 1.1.1 (Node.js 24 build update and graphics improvements) sent to the store on 2026-12-03.
 - **iPhone, iPad and Mac:** waiting for our organization account at Apple.
 - **Steam:** not planned. The game is free, and the Steam fee would be a cost with nothing to pay
   it back ([ADR 0033](docs/adr/0033-pc-builds-on-github-no-steam.md)).
