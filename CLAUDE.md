@@ -234,6 +234,10 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
 - Cenário novo deve respeitar as configurações: sol no grupo `sun`
   (`Settings.configure_sun`), enfeites em MultiMesh no grupo `scenery_detail`
   (`Settings.configure_detail`).
+- **Visual cel shading** (`Toon`): luz em 2 tons chapados com borda nítida (`DIFFUSE_TOON`, sem
+  especular) e rim light só nos cisnes. Material novo passa por `Toon.style(mat)`; shader novo do
+  cisne usa `diffuse_toon, specular_disabled` e os valores de `Toon`. A luz toon é 2× mais forte que
+  a antiga: todo sol usa `Toon.SUN_SCALE` na energia.
 
 ## Áudio
 - Barramentos: `Master`, `Music` e `SFX` (`default_bus_layout.tres`).

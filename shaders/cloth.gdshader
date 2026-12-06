@@ -2,7 +2,7 @@ shader_type spatial;
 // Fabric layer over the swan: soft lighting, the hem swings and trails
 // behind with speed. UV.x goes around the body, UV.y from the top (0) to the
 // hem (1), so the bottom moves the most.
-render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
+render_mode cull_disabled, diffuse_toon, specular_disabled;
 
 uniform vec3 color : source_color = vec3(0.8);
 // 0 = still, 1 = running fast: how far the hem trails back and flutters.
@@ -11,7 +11,6 @@ uniform float sway = 0.0;
 uniform float looseness = 1.0;
 // Quilted lines (winter jacket).
 uniform float quilt = 0.0;
-uniform float roughness_value = 0.75;
 
 void vertex() {
 	float hem = UV.y * UV.y * looseness;
@@ -29,8 +28,8 @@ void fragment() {
 	}
 	// A darker inside, so the open front reads as a separate layer.
 	ALBEDO = FRONT_FACING ? c : c * 0.55;
-	ROUGHNESS = roughness_value;
-	SPECULAR = 0.3;
-	RIM = 0.15;
-	RIM_TINT = 0.6;
+	// Toon edge width and rim: keep in step with Toon.EDGE, RIM and RIM_TINT.
+	ROUGHNESS = 0.08;
+	RIM = 0.3;
+	RIM_TINT = 0.35;
 }

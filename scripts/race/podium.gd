@@ -38,7 +38,7 @@ var _trophy_base := Vector3.ZERO
 func _ready() -> void:
 	var stone := StandardMaterial3D.new()
 	stone.albedo_color = Color("f3efe2")
-	stone.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	Toon.style(stone)
 	var count := standings.size()
 	var medals := [GOLD, SILVER, BRONZE]
 	for place in count:

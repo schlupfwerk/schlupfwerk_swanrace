@@ -61,7 +61,7 @@ static func _sunset(parent: Node3D, course: GreatWallCourse) -> void:
 		elif child is DirectionalLight3D:
 			var sun := child as DirectionalLight3D
 			sun.light_color = Color("ffb27a")
-			sun.light_energy = 1.1
+			sun.light_energy = 1.1 * Toon.SUN_SCALE
 			# The light travels from the right of the run towards the left.
 			var travel := Vector3(-right.x, -0.13, -right.y).normalized()
 			sun.basis = Basis.looking_at(travel, Vector3.UP)
@@ -117,7 +117,7 @@ static func _build_mountains(parent: Node3D, course: GreatWallCourse) -> void:
 	mesh.size = Vector2(6000, 6000)
 	var valley := MeshInstance3D.new()
 	valley.mesh = mesh
-	valley.material_override = Scenery.flat(GREEN.darkened(0.3), 1.0)
+	valley.material_override = Scenery.flat(GREEN.darkened(0.3))
 	var middle := course.points[course.sample_count() / 2]
 	valley.position = Vector3(middle.x, GreatWallCourse.BASE - 150.0, middle.y)
 	valley.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

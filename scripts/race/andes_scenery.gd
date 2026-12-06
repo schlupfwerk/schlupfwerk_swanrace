@@ -153,7 +153,7 @@ static func _build_far(parent: Node3D, course: AndesCourse, rng: RandomNumberGen
 	valley.size = Vector2(8000, 8000)
 	var floor_mesh := MeshInstance3D.new()
 	floor_mesh.mesh = valley
-	floor_mesh.material_override = Scenery.flat(VALLEY_GREEN, 1.0)
+	floor_mesh.material_override = Scenery.flat(VALLEY_GREEN)
 	var middle := start + along * run * 0.5
 	floor_mesh.position = Vector3(middle.x, AndesCourse.VALLEY, middle.y)
 	floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

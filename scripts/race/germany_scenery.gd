@@ -75,7 +75,7 @@ static func build_ground(parent: Node3D, course: CourseTrack, room: PackedVector
 	mesh.size = Vector2(4000, 4000)
 	var meadow := MeshInstance3D.new()
 	meadow.mesh = mesh
-	meadow.material_override = Scenery.flat(side.darkened(0.1), 1.0)
+	meadow.material_override = Scenery.flat(side.darkened(0.1))
 	meadow.position = Vector3(0.0, -4.0, 0.0)
 	meadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(meadow)

@@ -490,7 +490,7 @@ static func _build_start_line(parent: Node3D, track: IslandTrack) -> void:
 	var banner_y := maxf(left_ground, right_ground) + 5.8
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color("7a5232")
-	wood.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	Toon.style(wood)
 	for side: Array in [[left_edge, left_ground], [right_edge, right_ground]]:
 		var height: float = banner_y + 0.7 - side[1]
 		var post := MeshInstance3D.new()

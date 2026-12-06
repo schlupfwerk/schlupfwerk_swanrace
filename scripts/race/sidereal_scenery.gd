@@ -110,7 +110,7 @@ static func _build_environment(parent: Node3D) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-35, 40, 0)
 	sun.light_color = Color("fff1dc")
-	sun.light_energy = 1.1
+	sun.light_energy = 1.1 * Toon.SUN_SCALE
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.shadow_opacity = 0.7
 	sun.add_to_group("sun")

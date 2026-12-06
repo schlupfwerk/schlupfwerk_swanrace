@@ -183,7 +183,7 @@ func _build_stage() -> void:
 	floor_mesh.height = 0.2
 	_floor.mesh = floor_mesh
 	_floor.position = Vector3(2.2, -0.1, 0)
-	_floor.material_override = Scenery.flat(Scenery.SAND, 1.0)
+	_floor.material_override = Scenery.flat(Scenery.SAND)
 	add_child(_floor)
 
 	_model.position = Vector3(2.2, 0, 0)

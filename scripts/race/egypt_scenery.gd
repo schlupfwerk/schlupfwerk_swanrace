@@ -106,7 +106,7 @@ static func _build_ground(parent: Node3D, course: EgyptCircuit, room: PackedVect
 	mesh.size = Vector2(6000, 6000)
 	var desert := MeshInstance3D.new()
 	desert.mesh = mesh
-	desert.material_override = Scenery.flat(DUNE_SHADE, 1.0)
+	desert.material_override = Scenery.flat(DUNE_SHADE)
 	desert.position = Vector3(course.points[0].x, -0.5, course.points[0].y)
 	desert.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(desert)

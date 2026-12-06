@@ -713,7 +713,6 @@ func _build_face_items() -> void:
 func _build_outfits() -> void:
 	# Leather jacket: open front, lapels and collar; the wings come out as sleeves.
 	var leather := _cloth("jacket", 0.32, -0.38, 70.0, 0.085, 0.07, 1.0)
-	leather.set_shader_parameter("roughness_value", 0.4)
 	var sleeve := _item("jacket")
 	sleeve.roughness = 0.4
 	for side in [-1.0, 1.0]:
@@ -727,7 +726,6 @@ func _build_outfits() -> void:
 	# up to the shoulders, open at the front, with a snug collar.
 	var winter := _cloth("winter_jacket", 0.4, -0.4, 60.0, 0.075, 0.03, 0.4, 0.1, 0.0)
 	winter.set_shader_parameter("quilt", 1.0)
-	winter.set_shader_parameter("roughness_value", 0.9)
 	_wear("winter_jacket", _add(_body_pivot, _torus(0.13, 0.23), Vector3(0, 0.42, -0.46),
 			Vector3(1, 1.15, 1), _item("winter_jacket"), Vector3(-0.35, 0, 0)))
 
@@ -1200,14 +1198,7 @@ static func _box(box_size: Vector3) -> BoxMesh:
 static func _toon(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
-	# Soft shading: wrapped light and a gentle highlight (no hard toon bands).
-	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-	mat.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-	mat.roughness = 0.65
-	mat.metallic_specular = 0.3
-	mat.rim_enabled = true
-	mat.rim = 0.15
-	mat.rim_tint = 0.6
+	Toon.style(mat, Toon.RIM)
 	return mat
 
 
