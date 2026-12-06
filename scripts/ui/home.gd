@@ -2,9 +2,11 @@ extends Node3D
 ## Home: three tabs at the top (My characters, Race, Settings) over a demo
 ## race seen from a drone. Fully usable with keyboard or controller.
 ##
-## Race tab: laps, racers and difficulty, and the RACE button. It opens the
-## character selector: "Race like this" starts the race, "Customize" goes to
-## My characters with that character.
+## Race tab: two big buttons in the middle. Quick race starts at once with a
+## random map, swan and rivals (RaceSetup). Custom race shows the map, laps,
+## racers and difficulty, and the RACE button. It opens the character
+## selector: "Race like this" starts the race, "Customize" goes to My
+## characters with that character.
 
 const RACE_SCENE := "res://scenes/race.tscn"
 enum Tab { CHARACTERS, RACE, SETTINGS, ABOUT }
@@ -27,7 +29,13 @@ var _editor_sun := Scenery.make_sun()
 var _tab := Tab.RACE
 var _tab_buttons: Array[Button] = []
 var _root: Control
+## The two modes, centered: quick race and custom race (and Quit on PC).
+var _modes: CenterContainer
+var _quick_button := Button.new()
+var _custom_button := Button.new()
+## Custom race: its options and the RACE button. Open instead of the modes.
 var _race_panel: PanelContainer
+var _custom_open := false
 var _race_button := Button.new()
 var _first_race_row: Control
 var _selector: PanelContainer
@@ -79,8 +87,9 @@ func _process(_delta: float) -> void:
 	if _music_stream and not _music.playing:
 		_music.stream = _music_stream
 		_music.play()
-	_race_button.modulate.a = 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.006) \
-			if _race_button.has_focus() else 1.0
+	var pulse := 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.006)
+	for button: Button in [_race_button, _quick_button, _custom_button]:
+		button.modulate.a = pulse if button.has_focus() else 1.0
 
 
 func _input(event: InputEvent) -> void:
@@ -111,8 +120,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _selector.visible:
 			_race_now()
-		else:
+		elif _custom_open:
 			_open_selector()
+		else:
+			_quick_race()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -120,6 +131,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _selector.visible:
 		_close_selector()
+	elif _tab == Tab.RACE and _custom_open:
+		_show_custom(false)
 	elif _gate.visible:
 		_gate.cancel()
 	elif _tab == Tab.CHARACTERS or _tab == Tab.ABOUT:
@@ -182,12 +195,14 @@ func _build_ui() -> void:
 	InputGlyphs.changed.connect(_update_hint)
 	_update_hint()
 
+	_build_modes()
 	_build_race_panel()
 	_build_selector()
 	_build_about()
 	# Up from the top of a tab goes back to the tab bar.
 	_editor.set_tab_button(_tab_buttons[Tab.CHARACTERS])
 	_first_race_row.focus_neighbor_top = _first_race_row.get_path_to(_tab_buttons[Tab.RACE])
+	_quick_button.focus_neighbor_top = _quick_button.get_path_to(_tab_buttons[Tab.RACE])
 
 
 ## Bottom right, just above the version: which map the demo is showing. It
@@ -208,7 +223,48 @@ func _build_map_label() -> void:
 	_demo.map_changed.connect(func(key: String) -> void: _map_label.text = tr(key))
 
 
-## Race tab: the options for the next race and the big RACE button.
+## Race tab, first view: the two race modes in the middle of the screen.
+func _build_modes() -> void:
+	_modes = CenterContainer.new()
+	_modes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_modes.offset_top = PANEL_TOP
+	_modes.offset_bottom = -PANEL_BOTTOM
+	_modes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_modes)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 16)
+	_modes.add_child(column)
+	var rows: Array[Control] = []
+	for entry: Array in [[_quick_button, "QUICK_RACE", _quick_race],
+			[_custom_button, "CUSTOM_RACE", _show_custom.bind(true)]]:
+		var button: Button = entry[0]
+		button.text = tr(entry[1])
+		button.custom_minimum_size = Vector2(440, 84)
+		button.add_theme_font_size_override("font_size", 34)
+		button.pressed.connect(entry[2])
+		column.add_child(button)
+		rows.append(button)
+	# On PC: quit the game. Asks once ("Press again to quit") so a stray press
+	# does not close it; moving away cancels.
+	if Settings.is_desktop():
+		var quit := Button.new()
+		quit.text = tr("QUIT_GAME")
+		quit.add_theme_font_size_override("font_size", 20)
+		quit.pressed.connect(func() -> void:
+			if quit.text == tr("QUIT_CONFIRM"):
+				get_tree().quit()
+			else:
+				quit.text = tr("QUIT_CONFIRM"))
+		quit.focus_exited.connect(func() -> void: quit.text = tr("QUIT_GAME"))
+		quit.mouse_exited.connect(func() -> void:
+			if not quit.has_focus():
+				quit.text = tr("QUIT_GAME"))
+		column.add_child(quit)
+		rows.append(quit)
+	_chain(rows)
+
+
+## Race tab, custom race: the options for the next race and the big RACE button.
 func _build_race_panel() -> void:
 	_race_panel = PanelContainer.new()
 	_race_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
@@ -220,6 +276,7 @@ func _build_race_panel() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	_race_panel.add_child(column)
+	column.add_child(_title_with_close(tr("CUSTOM_RACE"), _show_custom.bind(false)))
 	var map_names := PackedStringArray()
 	for entry: Dictionary in Maps.LIST:
 		map_names.append(tr(entry.name))
@@ -267,23 +324,6 @@ func _build_race_panel() -> void:
 	_race_button.pressed.connect(_open_selector)
 	column.add_child(_race_button)
 	rows.append(_race_button)
-	# On PC: quit the game. Asks once ("Press again to quit") so a stray press
-	# does not close it; moving away cancels.
-	if Settings.is_desktop():
-		var quit := Button.new()
-		quit.text = tr("QUIT_GAME")
-		quit.add_theme_font_size_override("font_size", 20)
-		quit.pressed.connect(func() -> void:
-			if quit.text == tr("QUIT_CONFIRM"):
-				get_tree().quit()
-			else:
-				quit.text = tr("QUIT_CONFIRM"))
-		quit.focus_exited.connect(func() -> void: quit.text = tr("QUIT_GAME"))
-		quit.mouse_exited.connect(func() -> void:
-			if not quit.has_focus():
-				quit.text = tr("QUIT_GAME"))
-		column.add_child(quit)
-		rows.append(quit)
 	_chain(rows)
 	_first_race_row = rows[0]
 
@@ -509,7 +549,10 @@ func _select_tab(tab: int, stay_on_bar := false) -> void:
 	_tab = tab as Tab
 	for n in _tab_buttons.size():
 		_tab_buttons[n].set_pressed_no_signal(n == tab)
-	_race_panel.visible = tab == Tab.RACE
+	# Coming back to the Race tab shows the two modes again.
+	_custom_open = false
+	_modes.visible = tab == Tab.RACE
+	_race_panel.visible = false
 	_about_area.visible = tab == Tab.ABOUT
 	_editor.set_editing(tab == Tab.CHARACTERS)
 	_hint.visible = tab != Tab.CHARACTERS
@@ -547,6 +590,19 @@ func _open_settings() -> void:
 	_settings.offset_top = 70
 
 
+## Custom race options (true) or the two modes (false), on the Race tab.
+func _show_custom(open: bool) -> void:
+	_custom_open = open
+	_modes.visible = not open
+	_race_panel.visible = open
+	_focus_content.call_deferred()
+
+
+## Quick race: random map, swan and rivals, straight to the race.
+func _quick_race() -> void:
+	get_tree().change_scene_to_file(RaceSetup.start_quick())
+
+
 func _open_selector() -> void:
 	_selector_row.set_options(CharacterEditor.character_names(), Profile.selected)
 	_race_panel.visible = false
@@ -558,16 +614,19 @@ func _open_selector() -> void:
 	_go_button.grab_focus()
 
 
+## Back from the selector to the custom race options (or nowhere, when
+## another tab is opening).
 func _close_selector(back_to_race := true) -> void:
 	_selector.visible = false
 	_editor.set_picker_look(false)
 	if back_to_race:
 		_select_tab(Tab.RACE)
+		_show_custom(true)
 
 
 func _race_now() -> void:
 	Profile.save_profile()
-	get_tree().change_scene_to_file(Maps.scene(Settings.map))
+	get_tree().change_scene_to_file(RaceSetup.start_custom())
 
 
 func _update_hint() -> void:
@@ -589,8 +648,10 @@ func _focus_content() -> void:
 			# The character selector replaces the race panel while it is open.
 			if _selector.visible:
 				_go_button.grab_focus()
-			else:
+			elif _custom_open:
 				_race_button.grab_focus()
+			else:
+				_quick_button.grab_focus()
 		Tab.SETTINGS:
 			if _settings:
 				_settings.focus_first()

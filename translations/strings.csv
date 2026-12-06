@@ -199,6 +199,8 @@ NEW_CHARACTER,+ New,+ Novo
 DELETE_CHARACTER,Delete,Apagar
 NICKNAME,Nickname,Apelido
 RACE_BUTTON,RACE,CORRER
+QUICK_RACE,Quick race,Corrida rápida
+CUSTOM_RACE,Custom race,Corrida personalizada
 CHOOSE_CHARACTER,Choose your character,Escolha seu personagem
 RACE_AS_IS,Race like this,Correr assim
 CUSTOMIZE,Customize,Personalizar

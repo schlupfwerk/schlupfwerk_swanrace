@@ -53,7 +53,7 @@ static var _music_rendering := false
 
 func _ready() -> void:
 	Settings.apply_menu_scale(false)
-	_total_laps = Settings.laps
+	_total_laps = RaceSetup.laps()
 	Scenery.add_environment(self)
 	IslandScenery.build(self, _track, 1234)
 	IslandScenery.build_features(self, _track)
@@ -111,7 +111,7 @@ func _ready() -> void:
 
 ## The player and the bots on a grid behind the start line.
 func _spawn_racers() -> void:
-	var count := clampi(Settings.racers, 1, 12)
+	var count := clampi(RaceSetup.racers(), 1, 12)
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var player_slot := count / 2
@@ -144,11 +144,11 @@ func _spawn_racers() -> void:
 				player_input.auto_changed.connect(func(on: bool) -> void:
 					_hud.show_message(tr("AUTO_THROTTLE_ON" if on else "AUTO_THROTTLE_OFF"), 2.0))
 			swan.brain = player_input
-			swan.look = Profile.look
+			swan.look = RaceSetup.player_look()
 			_player = racer
 			player_laps = laps
 		else:
-			swan.look = BotLooks.make(rng, Profile.look, used_names)
+			swan.look = BotLooks.make(rng, RaceSetup.player_look(), used_names)
 			var bot := BotBrain.new(rng.randf_range(skill_range.x, skill_range.y), rng.randi())
 			bot.track = _track
 			bot.swan = swan

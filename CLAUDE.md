@@ -194,9 +194,17 @@ prioridade.
 - **Pórticos de largada/chegada:** quadriculado feito de geometria com cor por vértice
   (`IslandScenery.checker_banner_mesh`, `checker_cell`), nunca textura: a textura minúscula numa
   `BoxMesh` saía esticada e borrada no celular.
-- **Correr:** voltas, corredores (1 a 12) e dificuldade, e o botão **CORRER** (A/Cruz, Enter ou
-  Start). Ele abre o **seletor de personagem**: "Correr assim" começa a corrida; "Personalizar" vai
-  para Meus personagens com aquele personagem.
+- **Correr:** dois botões grandes no centro (e **Sair do jogo** no PC):
+  - **Corrida rápida** (também o Start): começa na hora, com **mapa, cisne e rivais sorteados**
+    (`RaceSetup.start_quick`): um cisne aleatório (não um dos personagens salvos), **4 a 8 rivais**,
+    nunca o mesmo mapa duas vezes seguidas, e **1 volta** nos circuitos. O sorteio fica só na memória
+    (nada é salvo); "Correr de novo" repete a mesma corrida. A dificuldade é a da corrida personalizada.
+  - **Corrida personalizada:** mapa, voltas, corredores (1 a 12) e dificuldade (salvos em `Settings`),
+    e o botão **CORRER** (A/Cruz, Enter ou Start). Ele abre o **seletor de personagem**: "Correr assim"
+    começa a corrida; "Personalizar" vai para Meus personagens com aquele personagem. X ou B/Esc volta
+    aos dois botões.
+  - As cenas de corrida leem mapa, voltas, corredores e o cisne do jogador por `RaceSetup`, nunca
+    direto de `Settings`/`Profile`.
 - **Configurações:** só configurações (Geral, Vídeo, Áudio). As mudanças aparecem na hora, mas só
   são gravadas com **Aplicar** ou **Confirmar**. Botões: **Restaurar padrão** e **Aplicar**; embaixo,
   **Confirmar** (ou Start) salva e volta para Correr; **B/Esc cancela**: volta ao que estava salvo e

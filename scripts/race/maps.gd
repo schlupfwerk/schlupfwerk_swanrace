@@ -32,8 +32,9 @@ static func index_of(id: String) -> int:
 	return 0
 
 
+## The map of the race being run (quick or custom).
 static func current() -> Dictionary:
-	return LIST[index_of(Settings.map)]
+	return LIST[index_of(RaceSetup.map())]
 
 
 static func has_laps(id: String) -> bool:
