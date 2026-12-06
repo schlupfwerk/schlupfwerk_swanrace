@@ -7,8 +7,9 @@ extends Control
 signal closed
 
 const WINDOW_MODES: PackedStringArray = ["WINDOWED", "FULLSCREEN", "EXCLUSIVE_FULLSCREEN"]
-const QUALITY_NAMES: PackedStringArray = ["QUALITY_LOW", "QUALITY_MEDIUM", "QUALITY_HIGH",
-		"QUALITY_ULTRA", "QUALITY_CUSTOM"]
+const QUALITY_NAMES: PackedStringArray = ["QUALITY_ULTRA_LOW", "QUALITY_LOW", "QUALITY_MEDIUM",
+		"QUALITY_HIGH", "QUALITY_ULTRA", "QUALITY_CUSTOM"]
+const RENDERER_NAMES: PackedStringArray = ["RENDERER_DEFAULT", "RENDERER_COMPATIBILITY"]
 const OFF_ON: PackedStringArray = ["OFF", "ON"]
 const VSYNC_NAMES: PackedStringArray = ["OFF", "ON", "ADAPTIVE"]
 const SHADOW_NAMES: PackedStringArray = ["SHADOWS_OFF", "SHADOWS_LOW", "SHADOWS_MEDIUM", "SHADOWS_HIGH"]
@@ -27,6 +28,8 @@ var _resolutions: Array[Vector2i] = []
 var _advanced_rows := {}
 var _gpu_info := Label.new()
 var _hint := Label.new()
+## "The game restarts to apply": shown while the renderer has to change.
+var _restart_note := Label.new()
 
 
 func _ready() -> void:
@@ -52,6 +55,7 @@ func _build() -> void:
 	_resolution_row = null
 	_gpu_info = Label.new()
 	_hint = Label.new()
+	_restart_note = Label.new()
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.55)
 	add_child(dim)
@@ -216,6 +220,10 @@ func _build_video_page(list: VBoxContainer) -> void:
 			func(i: int) -> void:
 				Settings.set_quality(i as Settings.Quality)
 				_refresh_rows())
+	_restart_note.text = tr("RENDERER_RESTART_HINT")
+	_restart_note.add_theme_font_size_override("font_size", 18)
+	_restart_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(_restart_note)
 
 	var fovs := PackedStringArray()
 	for value in Settings.FOV_VALUES:
@@ -287,6 +295,12 @@ func _build_video_page(list: VBoxContainer) -> void:
 			func(i: int) -> void:
 				Settings.detail = i
 				_custom())
+	# The emulator is always on OpenGL.
+	if not OS.has_feature("emulator"):
+		_advanced_rows.renderer = _add_row(box, "RENDERER", RENDERER_NAMES, Settings.renderer,
+				func(i: int) -> void:
+					Settings.renderer = i as Settings.Renderer
+					_custom())
 
 	if Settings.is_desktop():
 		var gpus := Settings.gpu_options()
@@ -331,6 +345,9 @@ func _refresh_rows() -> void:
 			_advanced_rows.ambient_occlusion.set_index(int(Settings.ambient_occlusion))
 		_advanced_rows.shadows.set_index(Settings.shadows)
 		_advanced_rows.detail.set_index(Settings.detail)
+		if _advanced_rows.has("renderer"):
+			_advanced_rows.renderer.set_index(Settings.renderer)
+	_restart_note.visible = Settings.renderer_pending()
 	_advanced_button.text = tr("ADVANCED") + "  %s" % ("▲" if _advanced_box.visible else "▼")
 	var hz := DisplayServer.screen_get_refresh_rate(DisplayServer.window_get_current_screen())
 	_gpu_info.text = "%s\n%s" % [tr("GPU_INFO") % Settings.current_gpu_text(),
@@ -383,8 +400,12 @@ func _rebuild() -> void:
 	_build()
 
 
-## Confirm: keep and save everything, then close.
+## Confirm: keep and save everything, then close (or restart, when the
+## renderer changed).
 func _confirm() -> void:
+	if Settings.renderer_pending():
+		Settings.restart_on_renderer()
+		return
 	Settings.save_settings()
 	closed.emit()
 

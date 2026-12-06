@@ -73,6 +73,7 @@ RESOLUTION,Resolution,Resolução
 MONITOR,Monitor,Monitor
 MONITOR_N,Monitor %d,Monitor %d
 GRAPHICS_QUALITY,Graphics quality,Qualidade gráfica
+QUALITY_ULTRA_LOW,Ultra low,Ultra baixa
 QUALITY_LOW,Low,Baixa
 QUALITY_MEDIUM,Medium,Média
 QUALITY_HIGH,High,Alta
@@ -90,6 +91,10 @@ VSYNC,VSync,VSync
 FPS_LIMIT,FPS limit,Limite de FPS
 NO_LIMIT,No limit,Sem limite
 RENDER_SCALE,Render scale,Escala de renderização
+RENDERER,Renderer,Renderizador
+RENDERER_DEFAULT,Default,Padrão
+RENDERER_COMPATIBILITY,OpenGL (light),OpenGL (leve)
+RENDERER_RESTART_HINT,The game restarts to apply the new renderer.,O jogo reinicia para aplicar o novo renderizador.
 ANTIALIASING,Anti-aliasing,Antisserrilhamento
 SHADOWS,Shadows,Sombras
 SHADOWS_OFF,Off,Desligadas

@@ -19,6 +19,8 @@ func _ready() -> void:
 ## Runs `work` on a worker thread. `work` must not touch the scene tree; hand
 ## results back with call_deferred.
 func run(work: Callable) -> void:
+	if Settings.restarting:
+		return
 	_tasks.append(WorkerThreadPool.add_task(work))
 	set_process(true)
 

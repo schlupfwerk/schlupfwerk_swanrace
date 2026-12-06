@@ -4,8 +4,13 @@ extends Node
 
 signal changed
 
-## ULTRA was added in save version 2, before CUSTOM (saved 3 = CUSTOM is migrated).
-enum Quality { LOW, MEDIUM, HIGH, ULTRA, CUSTOM }
+## ULTRA was added in save version 2, before CUSTOM (saved 3 = CUSTOM is migrated);
+## ULTRA_LOW in version 3, first (older saves move up by one).
+enum Quality { ULTRA_LOW, LOW, MEDIUM, HIGH, ULTRA, CUSTOM }
+## DEFAULT is the project's renderer (Forward+ on PC, Mobile on phones, both
+## Vulkan or Metal); COMPATIBILITY is OpenGL, much faster on weak phone GPUs
+## (Mali-G52 and the like). Changing it restarts the game.
+enum Renderer { DEFAULT, COMPATIBILITY }
 ## Screen-space smoothing on top of MSAA. TAA needs the Forward+ renderer (PC);
 ## elsewhere it falls back to FXAA.
 enum Smoothing { OFF, FXAA, TAA }
@@ -13,7 +18,10 @@ enum WindowMode { WINDOWED, FULLSCREEN, EXCLUSIVE }
 enum VSync { OFF, ON, ADAPTIVE }
 
 const SAVE_PATH := "user://settings.cfg"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
+## Read by Godot at startup (application/config/project_settings_override):
+## holds the renderer when it is not the default.
+const OVERRIDE_PATH := "user://override.cfg"
 
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1600, 900), Vector2i(1920, 1080),
@@ -37,14 +45,16 @@ const LAP_OPTIONS := [1, 2, 3, 4, 5, 7, 10]
 const MOBILE_MENU_SCALE := 1.5
 
 const PRESETS := {
+	Quality.ULTRA_LOW: {"render_scale": 0.5, "msaa": 0, "smoothing": Smoothing.OFF, "shadows": 0,
+			"detail": 0, "ambient_occlusion": false, "renderer": Renderer.COMPATIBILITY},
 	Quality.LOW: {"render_scale": 0.75, "msaa": 0, "smoothing": Smoothing.OFF, "shadows": 0,
-			"detail": 0, "ambient_occlusion": false},
+			"detail": 0, "ambient_occlusion": false, "renderer": Renderer.DEFAULT},
 	Quality.MEDIUM: {"render_scale": 1.0, "msaa": 2, "smoothing": Smoothing.FXAA, "shadows": 1,
-			"detail": 1, "ambient_occlusion": false},
+			"detail": 1, "ambient_occlusion": false, "renderer": Renderer.DEFAULT},
 	Quality.HIGH: {"render_scale": 1.0, "msaa": 4, "smoothing": Smoothing.FXAA, "shadows": 3,
-			"detail": 2, "ambient_occlusion": true},
+			"detail": 2, "ambient_occlusion": true, "renderer": Renderer.DEFAULT},
 	Quality.ULTRA: {"render_scale": 1.5, "msaa": 4, "smoothing": Smoothing.TAA, "shadows": 3,
-			"detail": 2, "ambient_occlusion": true},
+			"detail": 2, "ambient_occlusion": true, "renderer": Renderer.DEFAULT},
 }
 
 # General
@@ -81,6 +91,8 @@ var show_fps := false
 var fov := 70
 ## -1 = automatic (Godot prefers the dedicated GPU). Applied after a restart.
 var gpu_index := -1
+## Applied after a restart (see OVERRIDE_PATH).
+var renderer := Renderer.DEFAULT
 # Audio (0-100)
 var master_volume := 100
 var music_volume := 80
@@ -95,6 +107,12 @@ var pretend_mobile := false
 var _known_gpus := {}
 ## False between starting on a chosen GPU and showing the first frame.
 var _gpu_boot_ok := true
+## True while restarting to switch the renderer: if the game comes back on the
+## old one, the switch does not work here and is not tried again (no loop).
+var _renderer_tried := false
+## True from asking for a restart until the game closes: no new background
+## work starts (closing waits for it, and nothing would use it).
+var restarting := false
 var _fps_label := Label.new()
 var _fps_timer := 0.0
 var _sound_toast := Label.new()
@@ -111,6 +129,8 @@ func _ready() -> void:
 		# now, so later the player's own choice always wins.
 		save_settings()
 	apply_language()
+	if _apply_renderer_choice():
+		return
 	if _apply_gpu_choice():
 		return
 	apply_all()
@@ -169,6 +189,7 @@ func _load_preset(value: Quality) -> void:
 		ambient_occlusion = preset.ambient_occlusion
 		shadows = preset.shadows
 		detail = preset.detail
+		renderer = preset.renderer
 
 
 func reset_to_defaults() -> void:
@@ -338,6 +359,75 @@ func _notification(what: int) -> void:
 
 # --- GPU --------------------------------------------------------------------
 
+## The renderer this run uses.
+func running_renderer() -> Renderer:
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		return Renderer.COMPATIBILITY
+	return Renderer.DEFAULT
+
+
+## True when the chosen renderer needs a restart to take effect.
+func renderer_pending() -> bool:
+	return _wanted_renderer() != running_renderer()
+
+
+## Saves the settings and restarts the game on the chosen renderer.
+func restart_on_renderer() -> void:
+	_renderer_tried = true
+	save_settings()
+	_write_renderer_override()
+	restarting = true
+	OS.set_restart_on_exit(true, OS.get_cmdline_args())
+	get_tree().quit()
+
+
+## The emulator always uses OpenGL (Vulkan does not draw there), and the
+## editor keeps its own renderer: the override is only for exported games.
+func _wanted_renderer() -> Renderer:
+	if OS.has_feature("emulator") or OS.has_feature("editor"):
+		return running_renderer()
+	return renderer
+
+
+## Keeps the override file in step with the setting. Returns true when the
+## game is restarting to switch renderers.
+func _apply_renderer_choice() -> bool:
+	_write_renderer_override()
+	if not renderer_pending():
+		if _renderer_tried:
+			_renderer_tried = false
+			save_settings()
+		return false
+	if _renderer_tried:
+		# Restarted and still on the other renderer (a command line choice, or
+		# the switch does not work here): keep what runs, do not loop.
+		push_warning("Could not switch the renderer, staying on %s." %
+				RenderingServer.get_current_rendering_method())
+		renderer = running_renderer()
+		_renderer_tried = false
+		save_settings()
+		_write_renderer_override()
+		return false
+	print("Restarting on the %s renderer." % Renderer.keys()[renderer])
+	restart_on_renderer()
+	return true
+
+
+func _write_renderer_override() -> void:
+	if OS.has_feature("editor"):
+		return
+	if renderer == Renderer.COMPATIBILITY:
+		var cfg := ConfigFile.new()
+		# The phone key (.mobile) wins over the plain one there: set both.
+		cfg.set_value("rendering", "renderer/rendering_method", "gl_compatibility")
+		cfg.set_value("rendering", "renderer/rendering_method.mobile", "gl_compatibility")
+		var error := cfg.save(OVERRIDE_PATH)
+		if error != OK:
+			push_warning("Could not save the renderer: %s" % error_string(error))
+	elif FileAccess.file_exists(OVERRIDE_PATH):
+		DirAccess.remove_absolute(OVERRIDE_PATH)
+
+
 ## Name and kind of the GPU in use, e.g. "NVIDIA GeForce RTX 5060 (dedicada)".
 func current_gpu_text() -> String:
 	var kinds := {
@@ -367,6 +457,7 @@ func restart_on_gpu(index: int) -> void:
 	var args := _args_without_gpu()
 	if index >= 0:
 		args.append_array(["--gpu-index", str(index)])
+	restarting = true
 	OS.set_restart_on_exit(true, args)
 	get_tree().quit()
 
@@ -490,8 +581,9 @@ func save_settings() -> void:
 	cfg.set_value("general", "direction_indicator", direction_indicator)
 	for key in ["window_mode", "resolution", "monitor", "quality", "render_scale", "msaa",
 			"smoothing", "shadows", "detail", "ambient_occlusion", "vsync", "fps_limit", "show_fps",
-			"fov", "gpu_index"]:
+			"fov", "gpu_index", "renderer"]:
 		cfg.set_value("video", key, get(key))
+	cfg.set_value("video", "renderer_tried", _renderer_tried)
 	cfg.set_value("video", "known_gpus", _known_gpus)
 	cfg.set_value("video", "gpu_boot_ok", _gpu_boot_ok)
 	for key in ["master_volume", "music_volume", "sfx_volume", "mute_in_background", "sound_on"]:
@@ -518,15 +610,25 @@ func load_settings() -> void:
 		resolution = saved_resolution
 	monitor = maxi(int(cfg.get_value("video", "monitor", monitor)), 0)
 	var saved_quality: int = cfg.get_value("video", "quality", quality)
-	if int(cfg.get_value("meta", "version", 1)) < 2 and saved_quality == 3:
+	var version := int(cfg.get_value("meta", "version", 1))
+	var migrate := cfg.has_section_key("video", "quality")
+	if migrate and version < 2 and saved_quality == 3:
 		saved_quality = Quality.CUSTOM
+	elif migrate and version < 3:
+		saved_quality += 1
 	quality = clampi(saved_quality, 0, Quality.CUSTOM) as Quality
+	# Saved before ULTRA_LOW existed: LOW was the lightest preset, picked by
+	# HardwareTier on weak phones. Those move to ULTRA_LOW (and OpenGL).
+	if version < 3 and quality == Quality.LOW and detected_quality() == Quality.ULTRA_LOW:
+		quality = Quality.ULTRA_LOW
 	render_scale = _pick(cfg.get_value("video", "render_scale", render_scale), RENDER_SCALES, 1.0)
 	msaa = _pick(cfg.get_value("video", "msaa", msaa), MSAA_LEVELS, 0)
 	smoothing = clampi(cfg.get_value("video", "smoothing", smoothing), 0, 2) as Smoothing
 	ambient_occlusion = bool(cfg.get_value("video", "ambient_occlusion", ambient_occlusion))
 	shadows = clampi(cfg.get_value("video", "shadows", shadows), 0, 3)
 	detail = clampi(cfg.get_value("video", "detail", detail), 0, 2)
+	renderer = clampi(cfg.get_value("video", "renderer", renderer), 0, 1) as Renderer
+	_renderer_tried = bool(cfg.get_value("video", "renderer_tried", false))
 	# A preset's values always win: they may have changed since the save.
 	if quality != Quality.CUSTOM:
 		_load_preset(quality)

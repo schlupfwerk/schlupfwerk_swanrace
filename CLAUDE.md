@@ -222,7 +222,15 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
   placa de vídeo, memória e processador e grava na hora; depois vale o que o jogador escolher (por conta
   dele). "Restaurar padrão" volta ao detectado. PC: Baixa (integrada fraca, software), Média (integrada boa,
   Steam Deck), Alta (dedicada, Apple M), Ultra (dedicada forte, 16 GB, 8 núcleos; notebook só xx80/xx90).
-  Celular: no máximo Média (o S23 roda 40–70 FPS nela); Baixa em aparelho fraco e no emulador.
+  Celular: no máximo Média (o S23 roda 40–70 FPS nela); Baixa em aparelho intermediário e no emulador;
+  **Ultra baixa** em GPU fraca (Mali-G31/G51/G52/G71/G72, Adreno abaixo de 615, PowerVR, menos de 4 GB
+  ou menos de 6 núcleos). Um save antigo em Baixa num aparelho desses passa para Ultra baixa.
+- **Ultra baixa** (escala 50%, sem sombras nem MSAA, poucos enfeites) também troca o **renderizador**
+  para **Compatibility (OpenGL)**: num Realme C65 (Mali-G52 MC2) o Vulkan não passava de 15 FPS na
+  Baixa. O renderizador (`Settings.renderer`, linha "Renderizador" no avançado) é gravado em
+  `user://override.cfg` (`application/config/project_settings_override`), lido pela Godot ao abrir;
+  trocar reinicia o jogo (`Settings.restart_on_renderer`). Se depois de reiniciar ele continuar no
+  outro renderizador, desiste e fica no que roda (sem loop). No editor e no emulador não troca.
 - **Vídeo, avançado:** mostrar FPS e frequência da tela, VSync, limite de FPS, escala de
   renderização, antisserrilhamento (MSAA), sombras, detalhes do cenário (quantas árvores e
   enfeites aparecem: grupo `scenery_detail`), placa de vídeo.
