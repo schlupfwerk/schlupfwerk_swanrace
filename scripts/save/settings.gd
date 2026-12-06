@@ -34,6 +34,8 @@ const FPS_LIMITS := [0, 30, 60, 90, 120, 144, 165, 240]
 const FOV_VALUES := [60, 65, 70, 75, 80, 85, 90]
 ## Share of decorative instances (trees, shells...) drawn per detail level.
 const DETAIL_RATIOS := [0.35, 0.7, 1.0]
+## In lite mode (see lite()) the scenery draws this share of the above.
+const LITE_DETAIL_SCALE := 0.5
 ## Shadow distance per shadow level (0 = off).
 const SHADOW_DISTANCES := [0.0, 40.0, 60.0, 90.0]
 ## Language choices: "" follows the device (Portuguese if it is in Portuguese,
@@ -293,7 +295,16 @@ func is_forward_plus() -> bool:
 ## Called by the scenery for decorative MultiMeshes, and again on changes.
 func configure_detail(instance: MultiMeshInstance3D) -> void:
 	var mm := instance.multimesh
-	mm.visible_instance_count = int(mm.instance_count * DETAIL_RATIOS[detail])
+	var ratio: float = DETAIL_RATIOS[detail] * (LITE_DETAIL_SCALE if lite() else 1.0)
+	mm.visible_instance_count = int(mm.instance_count * ratio)
+
+
+## Lite mode, for weak phones: Ultra low or the OpenGL renderer. Swans lose the
+## outline and their small parts far away, quick races have fewer rivals, and
+## the scenery and the Colosseum crowd are thinner. Read when things are built
+## (switching to it restarts the game anyway, for the renderer).
+func lite() -> bool:
+	return quality == Quality.ULTRA_LOW or running_renderer() == Renderer.COMPATIBILITY
 
 
 func apply_audio() -> void:

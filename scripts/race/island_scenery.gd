@@ -510,6 +510,17 @@ static func _build_start_line(parent: Node3D, track: IslandTrack) -> void:
 
 static func _multimesh(parent: Node3D, mesh: Mesh, transforms: Array[Transform3D], tint: bool,
 		rng: RandomNumberGenerator, shadows := true) -> MultiMeshInstance3D:
+	# The detail setting draws only the first instances: shuffled, so fewer
+	# trees means a thinner forest everywhere, not trees on part of the map.
+	# Its own generator: the scenery's draws (rocks that collide...) stay put.
+	var order := RandomNumberGenerator.new()
+	order.seed = transforms.size()
+	transforms = transforms.duplicate()
+	for n in range(transforms.size() - 1, 0, -1):
+		var k := order.randi_range(0, n)
+		var swap := transforms[n]
+		transforms[n] = transforms[k]
+		transforms[k] = swap
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true

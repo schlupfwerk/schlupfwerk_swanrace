@@ -21,8 +21,12 @@ const HEAD_SCALE := 1.15
 const WING_OPEN_ANGLE := 1.35
 const BEAK_COLOR := Color("ff9a1f")
 ## Thin soft outline around the whole swan (inverted hull, drawn as a second
-## pass of every opaque material).
+## pass of every opaque material). Not in lite mode: it doubles the draw calls.
 const OUTLINE_WIDTH := 0.008
+## Lite mode: parts smaller than this (eyes, lashes, feathers, buttons...) are
+## not drawn farther than LITE_SMALL_RANGE from the camera.
+const LITE_SMALL_PART := 0.3
+const LITE_SMALL_RANGE := 18.0
 ## Outfits whose sleeves cover the wings.
 const SLEEVED := ["jacket", "winter_jacket", "hoodie"]
 ## The pets in the bags (Meshy models with their textures, ADR 0025).
@@ -145,6 +149,8 @@ func _init() -> void:
 	_build_footwear()
 	_build_back_items()
 	_build_effects()
+	if Settings.lite():
+		_hide_small_parts_far()
 	apply_look(SwanLook.new())
 
 
@@ -1236,7 +1242,7 @@ static func _fade(color: Color) -> Gradient:
 
 
 static func _add_outline(mat: Material) -> void:
-	if mat == null or mat.next_pass != null:
+	if mat == null or mat.next_pass != null or Settings.lite():
 		return
 	if mat is ShaderMaterial and (mat.shader == LENS_SHADER or mat.shader == CLOTH_SHADER):
 		return
@@ -1251,6 +1257,29 @@ static func _add_outline(mat: Material) -> void:
 		_outline.grow_amount = OUTLINE_WIDTH
 		_outline.disable_receive_shadows = true
 	mat.next_pass = _outline
+
+
+## Lite mode: small parts are a few pixels on a swan far away. Not drawing
+## them there saves a draw call each (a swan has dozens of parts).
+func _hide_small_parts_far() -> void:
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		if part.mesh == null:
+			continue
+		var size := (_to_root(part) * part.get_aabb()).size
+		if maxf(size.x, maxf(size.y, size.z)) < LITE_SMALL_PART:
+			part.visibility_range_end = LITE_SMALL_RANGE
+
+
+## A part's transform relative to the swan (the swan is built before it is in
+## the scene tree, so there is no global transform yet).
+func _to_root(node: Node3D) -> Transform3D:
+	var xform := node.transform
+	var parent := node.get_parent()
+	while parent != self and parent is Node3D:
+		xform = (parent as Node3D).transform * xform
+		parent = parent.get_parent()
+	return xform
 
 
 ## Called when the swan honks: a quick toss of the head.

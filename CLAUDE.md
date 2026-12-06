@@ -239,6 +239,13 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
   `user://override.cfg` (`application/config/project_settings_override`), lido pela Godot ao abrir;
   trocar reinicia o jogo (`Settings.restart_on_renderer`). Se depois de reiniciar ele continuar no
   outro renderizador, desiste e fica no que roda (sem loop). No editor e no emulador não troca.
+- **Modo leve** (`Settings.lite()`: Ultra baixa ou OpenGL): os cisnes ficam **sem contorno** e as peças
+  pequenas (olhos, cílios, penas, botões) somem a mais de 18 m; o cenário desenha **metade** do
+  "detalhe do cenário"; a plateia do Coliseu fica com 35% das pessoas; a corrida rápida tem 4 rivais.
+  Medido (6 corredores, OpenGL): ~980 → ~600 draw calls; Coliseu 1,0 M → 0,4 M triângulos, Alpes e
+  Ilha ~0,8 M → ~0,47 M. Cada cisne custa ~130 draw calls (~65 no modo leve): é o que mais pesa.
+- Os enfeites em MultiMesh são **embaralhados** (`IslandScenery._multimesh`): o detalhe desenha as
+  primeiras instâncias, e sem embaralhar só uma parte do mapa tinha árvores.
 - **Vídeo, avançado:** mostrar FPS e frequência da tela, VSync, limite de FPS, escala de
   renderização, antisserrilhamento (MSAA), sombras, detalhes do cenário (quantas árvores e
   enfeites aparecem: grupo `scenery_detail`), placa de vídeo.

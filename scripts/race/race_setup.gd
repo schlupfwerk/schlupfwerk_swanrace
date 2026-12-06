@@ -2,11 +2,13 @@ class_name RaceSetup
 extends RefCounted
 ## What the next race uses. A custom race takes the Race tab's choices (saved in
 ## Settings) and the selected character (Profile). A quick race draws its own:
-## a random map, a random swan and 4 to 8 rivals, one lap on circuits. The draw
-## stays in memory only, so the custom choices are never overwritten; "race
-## again" repeats the same quick race.
+## a random map, a random swan and 4 to 8 rivals (4 on weak phones), one lap on
+## circuits. The draw stays in memory only, so the custom choices are never
+## overwritten; "race again" repeats the same quick race.
 
 const QUICK_RIVALS := Vector2i(4, 8)
+## Lite mode (weak phones): every swan costs ~130 draw calls.
+const LITE_QUICK_RIVALS := Vector2i(4, 4)
 
 static var quick := false
 static var _map := ""
@@ -23,7 +25,8 @@ static func start_quick() -> String:
 		if entry.id != _map or Maps.LIST.size() == 1:
 			ids.append(entry.id)
 	_map = ids[rng.randi_range(0, ids.size() - 1)]
-	_racers = 1 + rng.randi_range(QUICK_RIVALS.x, QUICK_RIVALS.y)
+	var rivals := LITE_QUICK_RIVALS if Settings.lite() else QUICK_RIVALS
+	_racers = 1 + rng.randi_range(rivals.x, rivals.y)
 	_look = BotLooks.make(rng, Profile.look, [])
 	quick = true
 	return Maps.scene(_map)
