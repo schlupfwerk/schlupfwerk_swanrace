@@ -54,7 +54,8 @@ apertado. Os botões só aparecem quando o toque é a última entrada usada. Men
 1,5× maiores no celular (sobram ~1040×480 pontos: confira o layout com `Settings.pretend_mobile`
 numa janela 2340×1080 ou 1170×540) e o botão Voltar do Android volta no jogo. Todo painel de menu
 tem um **X** no canto (`CloseButton`), que faz o mesmo que Voltar. No celular as linhas de opção
-(`OptionRow`) só mudam pelas setas ‹ ›, maiores: tocar e arrastar na linha rola a lista. Inclinação do celular
+(`OptionRow`) só mudam pelas setas ‹ ›, maiores: tocar e arrastar na linha rola a lista. As barras de rolagem
+(`UiTheme`) são largas e de alto contraste: puxador amarelo (a cor do foco) num trilho escuro. Inclinação do celular
 fica para depois. As funções por terreno (plano antigo):
 
 | Terreno | Acelerar | Frear | Pular |

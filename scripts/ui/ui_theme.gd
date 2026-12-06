@@ -6,6 +6,8 @@ extends RefCounted
 const FOCUS_COLOR := Color("ffd23f")
 ## Gap between a scrolling list and its scroll bar (scroll_gap).
 const SCROLL_GAP := 22
+## Width of the vertical scroll bars (the menus are 1.5x bigger on phones).
+const SCROLL_WIDTH := 18
 
 
 static func make() -> Theme:
@@ -50,6 +52,17 @@ static func make() -> Theme:
 	theme.set_stylebox("grabber_area_highlight", "HSlider", filled)
 	theme.set_stylebox("focus", "HSlider", focus)
 
+	# Scroll bars: wide and high contrast (a yellow grabber on a dark track), easy
+	# to see and to grab with a finger.
+	var scroll_track := _bar(Color(0, 0, 0, 0.55))
+	scroll_track.border_color = Color(1, 1, 1, 0.35)
+	scroll_track.set_border_width_all(2)
+	theme.set_stylebox("scroll", "VScrollBar", scroll_track)
+	theme.set_stylebox("scroll_focus", "VScrollBar", scroll_track)
+	theme.set_stylebox("grabber", "VScrollBar", _bar(FOCUS_COLOR.darkened(0.1)))
+	theme.set_stylebox("grabber_highlight", "VScrollBar", _bar(FOCUS_COLOR))
+	theme.set_stylebox("grabber_pressed", "VScrollBar", _bar(FOCUS_COLOR.lightened(0.3)))
+
 	theme.set_color("font_outline_color", "Label", Color(0, 0, 0, 0.85))
 	theme.set_constant("outline_size", "Label", 6)
 	return theme
@@ -64,6 +77,18 @@ static func scroll_gap(content: Control) -> MarginContainer:
 	margin.add_theme_constant_override("margin_right", SCROLL_GAP)
 	margin.add_child(content)
 	return margin
+
+
+## A vertical scroll bar part, SCROLL_WIDTH wide.
+static func _bar(color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(roundi(SCROLL_WIDTH / 2.0))
+	box.content_margin_left = SCROLL_WIDTH / 2.0
+	box.content_margin_right = SCROLL_WIDTH / 2.0
+	box.content_margin_top = SCROLL_WIDTH / 2.0
+	box.content_margin_bottom = SCROLL_WIDTH / 2.0
+	return box
 
 
 static func _box(color: Color) -> StyleBoxFlat:
