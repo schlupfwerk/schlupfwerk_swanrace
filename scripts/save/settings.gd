@@ -630,7 +630,7 @@ func load_settings() -> void:
 	quality = clampi(saved_quality, 0, Quality.CUSTOM) as Quality
 	# Saved before ULTRA_LOW existed: LOW was the lightest preset, picked by
 	# HardwareTier on weak phones. Those move to ULTRA_LOW (and OpenGL).
-	if version < 3 and quality == Quality.LOW and detected_quality() == Quality.ULTRA_LOW:
+	if version < 3 and quality == Quality.LOW and _hardware().fits == Quality.ULTRA_LOW:
 		quality = Quality.ULTRA_LOW
 	render_scale = _pick(cfg.get_value("video", "render_scale", render_scale), RENDER_SCALES, 1.0)
 	msaa = _pick(cfg.get_value("video", "msaa", msaa), MSAA_LEVELS, 0)
@@ -663,12 +663,19 @@ func _set_platform_defaults() -> void:
 	_load_preset(detected_quality())
 
 
-## The preset that fits this device (first run and "Restore defaults").
+## The preset to start with on this device (first run and "Restore defaults"):
+## always ULTRA_LOW on phones.
 func detected_quality() -> Quality:
+	return _hardware().quality
+
+
+## HardwareTier.detect(), once.
+func _hardware() -> Dictionary:
 	if _detected == null:
 		_detected = HardwareTier.detect()
-		print("Hardware: %s -> quality %s" % [_detected.reason, Quality.keys()[_detected.quality]])
-	return _detected.quality
+		print("Hardware: %s -> fits %s, starts on %s" % [_detected.reason,
+				Quality.keys()[_detected.fits], Quality.keys()[_detected.quality]])
+	return _detected
 
 
 func _screen() -> int:

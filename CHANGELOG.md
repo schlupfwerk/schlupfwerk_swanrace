@@ -5,6 +5,11 @@ All notable changes to Swan Race. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Phones start on Ultra low graphics (and OpenGL) on the first run and after "Restore defaults";
+  players can raise it. Saved choices are kept.
+
 ## [1.2.0] - not yet tagged
 
 A new look for the swan, a horn that talks back and lighter graphics for weak phones.

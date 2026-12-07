@@ -232,9 +232,11 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
   placa de vídeo, memória e processador e grava na hora; depois vale o que o jogador escolher (por conta
   dele). "Restaurar padrão" volta ao detectado. PC: Baixa (integrada fraca, software), Média (integrada boa,
   Steam Deck), Alta (dedicada, Apple M), Ultra (dedicada forte, 16 GB, 8 núcleos; notebook só xx80/xx90).
-  Celular: no máximo Média (o S23 roda 40–70 FPS nela); Baixa em aparelho intermediário e no emulador;
-  **Ultra baixa** em GPU fraca (Mali-G31/G51/G52/G71/G72, Adreno abaixo de 615, PowerVR, menos de 4 GB
-  ou menos de 6 núcleos). Um save antigo em Baixa num aparelho desses passa para Ultra baixa.
+  **Celular: sempre começa em Ultra baixa** (decisão do dono, 2026-12-07; o emulador fica no que
+  detecta); o jogador sobe se quiser. O que a GPU aguenta ainda é calculado (log e saves antigos):
+  no máximo Média (o S23 roda 40–70 FPS nela), Baixa em aparelho intermediário, Ultra baixa em GPU
+  fraca (Mali-G31/G51/G52/G71/G72, Adreno abaixo de 615, PowerVR, menos de 4 GB ou menos de 6
+  núcleos). Um save antigo em Baixa num aparelho fraco passa para Ultra baixa.
 - **Ultra baixa** (escala 50%, sem sombras nem MSAA, poucos enfeites) também troca o **renderizador**
   para **Compatibility (OpenGL)**: num Realme C65 (Mali-G52 MC2) o Vulkan não passava de 15 FPS na
   Baixa. O renderizador (`Settings.renderer`, linha "Renderizador" no avançado) é gravado em

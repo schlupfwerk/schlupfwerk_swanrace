@@ -4,8 +4,10 @@ extends RefCounted
 ## the first run only (no settings saved yet) and by "Restore defaults": once the
 ## player changes the quality, their choice wins.
 ##
-## Phones stop at MEDIUM: even a Galaxy S23 runs the busiest maps at 40-70 FPS
-## on it. Weak phone GPUs get ULTRA_LOW, which also switches to the OpenGL
+## Phones always start on ULTRA_LOW (the owner's call, 2026-12-07: smooth
+## first, the player can raise it); what their GPU fits is still worked out,
+## for the log and for old saves. Phones stop at MEDIUM: even a Galaxy S23
+## runs the busiest maps at 40-70 FPS on it. Weak phone GPUs get ULTRA_LOW, which also switches to the OpenGL
 ## renderer: a Realme C65 (Mali-G52 MC2) stayed under 15 FPS on LOW with Vulkan.
 ## Only strong desktop GPUs get ULTRA.
 
@@ -34,20 +36,24 @@ const GOOD_INTEGRATED := ["RADEON 680M", "RADEON 760M", "RADEON 780M", "RADEON 8
 	"RADEON 890M", "RADEON 8060S", "ARC(TM) GRAPHICS", "ARC GRAPHICS", "IRIS(R) XE", "IRIS XE"]
 
 
-## The preset for this device, with the reason (for the log).
+## The preset to start with (`quality`), the one this device fits (`fits`) and
+## the reason (for the log).
 static func detect() -> Dictionary:
 	var gpu := RenderingServer.get_video_adapter_name().to_upper()
 	var kind := RenderingServer.get_video_adapter_type()
 	var memory: int = OS.get_memory_info().get("physical", -1)
 	var cores := OS.get_processor_count()
-	var quality: Settings.Quality
+	var fits: Settings.Quality
 	if OS.has_feature("mobile"):
-		quality = _phone(gpu, memory, cores)
+		fits = _phone(gpu, memory, cores)
 	else:
-		quality = _desktop(gpu, kind, memory, cores)
+		fits = _desktop(gpu, kind, memory, cores)
+	# The emulator already runs on OpenGL and keeps what it fits.
+	var phone := OS.has_feature("mobile") and not OS.has_feature("emulator")
+	var quality := Settings.Quality.ULTRA_LOW if phone else fits
 	var reason := "%s (type %d), %.1f GB, %d cores" % [
 		RenderingServer.get_video_adapter_name(), kind, memory / float(GB), cores]
-	return {"quality": quality, "reason": reason}
+	return {"quality": quality, "fits": fits, "reason": reason}
 
 
 static func _desktop(gpu: String, kind: int, memory: int, cores: int) -> Settings.Quality:
