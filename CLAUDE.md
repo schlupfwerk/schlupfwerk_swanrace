@@ -592,8 +592,9 @@ compilado e enviado ao TestFlight. No futuro, isso pode rodar no GitHub Actions
 ## Versionamento
 - **Formato:** `1.0.0-build00142` = versão base + número do build. Na tela: `v1.0.0-build00142`
   (até a 0.0.9 era `Alpha 0.0.9-build…`).
-- **Versão base** em `project.godot` (`application/config/version`). Estamos na **1.1.1**
-  (correções; a 1.1.0, de 2026-12-01, build 104, trouxe gráficos com modelos do Meshy e sons gravados; a 1.0.4 nunca saiu e entrou nela; a 1.0.0, de 2026-11-26, foi a primeira sem "alpha"; ainda testando as primeiras versões);
+- **Versão base** em `project.godot` (`application/config/version`). Estamos na **1.2.0**
+  (cisne e acessórios do Meshy, cel shading, corrida rápida, modo leve e buzina que responde; a 1.1.1,
+  build 105, foi de correções; a 1.1.0, de 2026-12-01, build 104, trouxe gráficos com modelos do Meshy e sons gravados; a 1.0.4 nunca saiu e entrou nela; a 1.0.0, de 2026-11-26, foi a primeira sem "alpha"; ainda testando as primeiras versões);
   só o dono do projeto decide quando ela sobe.
 - **Número do build automático** = quantidade de commits do git (`git rev-list --count HEAD`).
   Nunca edite à mão. O plugin `addons/build_info` grava `build_info.cfg` dentro de cada

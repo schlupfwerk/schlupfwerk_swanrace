@@ -5,6 +5,10 @@ All notable changes to Swan Race. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - not yet tagged
+
+A new look for the swan, a horn that talks back and lighter graphics for weak phones.
+
 ### Added
 
 - Cel-shaded look: two flat light tones with a crisp edge and a rim light on the swans.
@@ -154,7 +158,8 @@ Released as build 101.
 - Deploy share organised as one folder per platform and per build. (#30)
 - The build mounts the deploy share again when its session has gone stale. (#36)
 
-[1.1.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...main
+[1.2.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...main
+[1.1.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...v1.1.0
 [1.0.3]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...main
 [1.0.2]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.1...v1.0.2
