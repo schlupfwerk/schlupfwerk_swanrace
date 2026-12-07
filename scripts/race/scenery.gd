@@ -59,7 +59,7 @@ static func make_sun() -> DirectionalLight3D:
 	sun.light_angular_distance = 1.5
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_blend_splits = true
-	sun.light_energy = 1.0
+	sun.light_energy = Toon.SUN_SCALE
 	sun.shadow_opacity = 0.75
 	# Shadows on/off, distance and softness come from the video settings
 	# (they depend on the renderer). So does the ambient light.
@@ -68,10 +68,9 @@ static func make_sun() -> DirectionalLight3D:
 	return sun
 
 
-static func flat(color: Color, roughness: float) -> StandardMaterial3D:
+static func flat(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
-	mat.roughness = roughness
-	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	Toon.style(mat)
 	return mat
 

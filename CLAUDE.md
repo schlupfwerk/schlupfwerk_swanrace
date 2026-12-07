@@ -54,7 +54,8 @@ apertado. Os botões só aparecem quando o toque é a última entrada usada. Men
 1,5× maiores no celular (sobram ~1040×480 pontos: confira o layout com `Settings.pretend_mobile`
 numa janela 2340×1080 ou 1170×540) e o botão Voltar do Android volta no jogo. Todo painel de menu
 tem um **X** no canto (`CloseButton`), que faz o mesmo que Voltar. No celular as linhas de opção
-(`OptionRow`) só mudam pelas setas ‹ ›, maiores: tocar e arrastar na linha rola a lista. Inclinação do celular
+(`OptionRow`) só mudam pelas setas ‹ ›, maiores: tocar e arrastar na linha rola a lista. As barras de rolagem
+(`UiTheme`) são largas e de alto contraste: puxador amarelo (a cor do foco) num trilho escuro. Inclinação do celular
 fica para depois. As funções por terreno (plano antigo):
 
 | Terreno | Acelerar | Frear | Pular |
@@ -91,16 +92,15 @@ prioridade.
 
 ## O cisne
 - **Visual:** cisne cartoon misturado com avestruz (pescoço longo em S, corpo redondo,
-  pernas compridas). Forma **simples e lisa**, poucos detalhes e poucos triângulos,
-  montada com primitivas suaves e shading toon.
+  pernas compridas). Forma **simples e lisa**, poucos detalhes e poucos triângulos, com shading
+  toon. Corpo, pescoço, cabeça, bico e asas vêm de um modelo do Meshy (`assets/models/swan/swan.glb`)
+  cortado em peças com pivôs por `SwanMesh` (ADR 0034); pernas, pés e olhos continuam no código.
 - **Personalização** (tudo só visual):
   - penas em **cor sólida ou gradiente** (cor de baixo → cor de cima);
   - cor das **patas**;
   - **Slots (um item por vez, depois a cor):**
     - **Cabeça:** boné, chapéu de palha, cartola, chapéu de cowboy, gorro, peruca cacheada,
       peruca lisa.
-    - **Roupa** (com volume, não colada no corpo): jaqueta de couro, jaqueta de inverno,
-      regata, moletom. Jaquetas e moletom viram mangas nas asas.
     - **Costas** (balançam com a passada): mochila, bolsa, capa de super-herói (esvoaça
       com a velocidade), bolsa com cachorrinho (late), bolsa com gatinho (mia), ovo de
       avestruz.
@@ -111,7 +111,11 @@ prioridade.
   - **Colar** (slot): círculo, em V ou pérolas, com cor.
   - **Extras:** batom (só na ponta do bico, com cor), cílios (sim/não, longos para cima), meias
     (até a metade da perna, com cor).
-  - **Óculos** ficam no meio do bico. **Jaquetas abertas na frente**, sem barra embaixo.
+  - **Óculos** ficam no meio do bico. **Sem roupas** (ADR 0034: não ficaram boas; os ids antigos
+    estão aposentados).
+  - **Chapéus, perucas, óculos e cílios são modelos do Meshy** (`assets/models/swan/accessories/`,
+    `AccessoryMesh`), pintados no código com a cor escolhida; nos óculos, armação e lentes são peças
+    separadas.
   - **Até 10 personagens** salvos no aparelho (`Profile.characters`, `Profile.selected`), cada um
     personalizado à parte; "+ Novo" cria um com visual sorteado, "Apagar" remove (sempre fica 1).
     Tudo salva na hora.
@@ -126,7 +130,7 @@ prioridade.
     controle. Nomes longos de opções diminuem a letra para caber inteiros (nunca "...").
   - **Óculos:** redondo, quadrado, aviador, viseira e redondo pequeno.
   - **Costas:** mochila, bolsas e ovo ficam perto do pescoço (`PACK_SHIFT`); a bolsa vai
-    deitada. Colares ficam no alto do pescoço, acima de golas e capuz.
+    deitada. Colares ficam no alto do pescoço.
 - **Apelido** de até 16 caracteres, com botão de sortear (para quem está sem teclado).
   Aparece acima do cisne e no HUD.
 - **Todos os cisnes têm exatamente a mesma habilidade.** Não existem cisnes mais
@@ -136,8 +140,6 @@ prioridade.
   **4,5 s**. Passadas longas, pernas afastadas.
 - **Jeito desengonçado:** pernas com joelho que dobra; o corpo balança e torce a cada passada; quanto
   mais rápido, **mais baixa a cabeça** e **mais as asas apontam para trás**.
-- **Roupas são camadas de tecido** separadas do corpo (`shaders/cloth.gdshader`): jaquetas e
-  moletom são soltos, a barra balança e vai para trás com a velocidade; a regata é justa.
 - **Rosto:** cabeça comprida e bicuda, olhos grandes e baixos (cílios ficam livres dos
   chapéus), sem sobrancelhas, e **expressões** automáticas (feliz, bravo no
   turbo/subida, surpreso no ar, tonto ao bater, chorando ao se afogar ou em último, rindo ao
@@ -194,9 +196,17 @@ prioridade.
 - **Pórticos de largada/chegada:** quadriculado feito de geometria com cor por vértice
   (`IslandScenery.checker_banner_mesh`, `checker_cell`), nunca textura: a textura minúscula numa
   `BoxMesh` saía esticada e borrada no celular.
-- **Correr:** voltas, corredores (1 a 12) e dificuldade, e o botão **CORRER** (A/Cruz, Enter ou
-  Start). Ele abre o **seletor de personagem**: "Correr assim" começa a corrida; "Personalizar" vai
-  para Meus personagens com aquele personagem.
+- **Correr:** dois botões grandes no centro (e **Sair do jogo** no PC):
+  - **Corrida rápida** (também o Start): começa na hora, com **mapa, cisne e rivais sorteados**
+    (`RaceSetup.start_quick`): um cisne aleatório (não um dos personagens salvos), **4 a 8 rivais**,
+    nunca o mesmo mapa duas vezes seguidas, e **1 volta** nos circuitos. O sorteio fica só na memória
+    (nada é salvo); "Correr de novo" repete a mesma corrida. A dificuldade é a da corrida personalizada.
+  - **Corrida personalizada:** mapa, voltas, corredores (1 a 12) e dificuldade (salvos em `Settings`),
+    e o botão **CORRER** (A/Cruz, Enter ou Start). Ele abre o **seletor de personagem**: "Correr assim"
+    começa a corrida; "Personalizar" vai para Meus personagens com aquele personagem. X ou B/Esc volta
+    aos dois botões.
+  - As cenas de corrida leem mapa, voltas, corredores e o cisne do jogador por `RaceSetup`, nunca
+    direto de `Settings`/`Profile`.
 - **Configurações:** só configurações (Geral, Vídeo, Áudio). As mudanças aparecem na hora, mas só
   são gravadas com **Aplicar** ou **Confirmar**. Botões: **Restaurar padrão** e **Aplicar**; embaixo,
   **Confirmar** (ou Start) salva e volta para Correr; **B/Esc cancela**: volta ao que estava salvo e
@@ -222,7 +232,22 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
   placa de vídeo, memória e processador e grava na hora; depois vale o que o jogador escolher (por conta
   dele). "Restaurar padrão" volta ao detectado. PC: Baixa (integrada fraca, software), Média (integrada boa,
   Steam Deck), Alta (dedicada, Apple M), Ultra (dedicada forte, 16 GB, 8 núcleos; notebook só xx80/xx90).
-  Celular: no máximo Média (o S23 roda 40–70 FPS nela); Baixa em aparelho fraco e no emulador.
+  Celular: no máximo Média (o S23 roda 40–70 FPS nela); Baixa em aparelho intermediário e no emulador;
+  **Ultra baixa** em GPU fraca (Mali-G31/G51/G52/G71/G72, Adreno abaixo de 615, PowerVR, menos de 4 GB
+  ou menos de 6 núcleos). Um save antigo em Baixa num aparelho desses passa para Ultra baixa.
+- **Ultra baixa** (escala 50%, sem sombras nem MSAA, poucos enfeites) também troca o **renderizador**
+  para **Compatibility (OpenGL)**: num Realme C65 (Mali-G52 MC2) o Vulkan não passava de 15 FPS na
+  Baixa. O renderizador (`Settings.renderer`, linha "Renderizador" no avançado) é gravado em
+  `user://override.cfg` (`application/config/project_settings_override`), lido pela Godot ao abrir;
+  trocar reinicia o jogo (`Settings.restart_on_renderer`). Se depois de reiniciar ele continuar no
+  outro renderizador, desiste e fica no que roda (sem loop). No editor e no emulador não troca.
+- **Modo leve** (`Settings.lite()`: Ultra baixa ou OpenGL): os cisnes ficam **sem contorno** e as peças
+  pequenas (olhos, cílios, penas, botões) somem a mais de 18 m; o cenário desenha **metade** do
+  "detalhe do cenário"; a plateia do Coliseu fica com 35% das pessoas; a corrida rápida tem 4 rivais.
+  Medido (6 corredores, OpenGL): ~980 → ~600 draw calls; Coliseu 1,0 M → 0,4 M triângulos, Alpes e
+  Ilha ~0,8 M → ~0,47 M. Cada cisne custa ~130 draw calls (~65 no modo leve): é o que mais pesa.
+- Os enfeites em MultiMesh são **embaralhados** (`IslandScenery._multimesh`): o detalhe desenha as
+  primeiras instâncias, e sem embaralhar só uma parte do mapa tinha árvores.
 - **Vídeo, avançado:** mostrar FPS e frequência da tela, VSync, limite de FPS, escala de
   renderização, antisserrilhamento (MSAA), sombras, detalhes do cenário (quantas árvores e
   enfeites aparecem: grupo `scenery_detail`), placa de vídeo.
@@ -234,6 +259,10 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
 - Cenário novo deve respeitar as configurações: sol no grupo `sun`
   (`Settings.configure_sun`), enfeites em MultiMesh no grupo `scenery_detail`
   (`Settings.configure_detail`).
+- **Visual cel shading** (`Toon`): luz em 2 tons chapados com borda nítida (`DIFFUSE_TOON`, sem
+  especular) e rim light só nos cisnes. Material novo passa por `Toon.style(mat)`; shader novo do
+  cisne usa `diffuse_toon, specular_disabled` e os valores de `Toon`. A luz toon é 2× mais forte que
+  a antiga: todo sol usa `Toon.SUN_SCALE` na energia.
 
 ## Áudio
 - Barramentos: `Master`, `Music` e `SFX` (`default_bus_layout.tres`).

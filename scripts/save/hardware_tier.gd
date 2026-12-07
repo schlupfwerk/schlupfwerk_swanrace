@@ -5,7 +5,9 @@ extends RefCounted
 ## player changes the quality, their choice wins.
 ##
 ## Phones stop at MEDIUM: even a Galaxy S23 runs the busiest maps at 40-70 FPS
-## on it. Only strong desktop GPUs get ULTRA.
+## on it. Weak phone GPUs get ULTRA_LOW, which also switches to the OpenGL
+## renderer: a Realme C65 (Mali-G52 MC2) stayed under 15 FPS on LOW with Vulkan.
+## Only strong desktop GPUs get ULTRA.
 
 const GB := 1024 * 1024 * 1024
 ## Memory as the system reports it: a bit under the nominal size (16 GB shows
@@ -21,9 +23,9 @@ const ULTRA_GPUS := [
 	"RTX 409", "RTX 5060 TI", "RTX 507", "RTX 508", "RTX 509", "RX 68", "RX 69", "RX 77", "RX 78", "RX 79", "RX 907", "ARC(TM) B5",
 	"ARC(TM) B7", "ARC B5", "ARC B7", "ARC(TM) A77", "ARC A77",
 ]
-## Software renderers and remote desktops: as light as possible.
 ## Laptop GPUs strong enough for ULTRA (the others get HIGH).
 const ULTRA_LAPTOP_GPUS := ["RTX 308", "RTX 408", "RTX 409", "RTX 508", "RTX 509"]
+## Software renderers and remote desktops: as light as possible.
 const SOFTWARE_GPUS := ["LLVMPIPE", "SWIFTSHADER", "MICROSOFT BASIC", "SOFTPIPE", "VIRTUAL"]
 ## Steam Deck APU (Van Gogh): MEDIUM fits its 800p screen.
 const STEAM_DECK_GPUS := ["CUSTOM GPU 0405", "VAN GOGH", "SEPHIROTH"]
@@ -73,20 +75,31 @@ static func _desktop(gpu: String, kind: int, memory: int, cores: int) -> Setting
 
 
 static func _phone(gpu: String, memory: int, cores: int) -> Settings.Quality:
-	if OS.has_feature("emulator") or (memory > 0 and memory < RAM_4) or cores < 6:
+	# The emulator already runs on OpenGL.
+	if OS.has_feature("emulator"):
 		return Settings.Quality.LOW
+	if (memory > 0 and memory < RAM_4) or cores < 6:
+		return Settings.Quality.ULTRA_LOW
 	var number := _number_after(gpu, "ADRENO")
 	if number > 0:
-		# Adreno 640 (Snapdragon 855, 2019) and the 7xx line and newer.
-		return Settings.Quality.MEDIUM if number >= 640 else Settings.Quality.LOW
+		# Adreno 640 (Snapdragon 855, 2019) and the 7xx line and newer. Under
+		# 615: the 610/612 of cheap phones and the old 5xx/4xx lines.
+		if number >= 640:
+			return Settings.Quality.MEDIUM
+		return Settings.Quality.LOW if number >= 615 else Settings.Quality.ULTRA_LOW
 	if gpu.contains("IMMORTALIS"):
 		return Settings.Quality.MEDIUM
 	number = _number_after(gpu, "MALI-G")
 	if number > 0:
-		# Mali-G76 and up, and the newer G610/G710/G615/G715... line.
-		return Settings.Quality.MEDIUM if number >= 76 else Settings.Quality.LOW
+		# Mali-G76 and up, and the newer G610/G710/G615/G715... line. G57 and
+		# G68 get LOW; the older and smaller ones (G31, G51, G52, G71, G72)
+		# ULTRA_LOW.
+		if number >= 76:
+			return Settings.Quality.MEDIUM
+		return Settings.Quality.LOW if number in [57, 68] else Settings.Quality.ULTRA_LOW
 	if gpu.contains("POWERVR"):
-		return Settings.Quality.LOW
+		# PowerVR GE8320 and the like (Helio A22, G35): the weakest of all.
+		return Settings.Quality.ULTRA_LOW
 	# Apple GPUs (iPhone, iPad) and anything unknown: by memory.
 	return Settings.Quality.MEDIUM if memory < 0 or memory >= RAM_6 else Settings.Quality.LOW
 

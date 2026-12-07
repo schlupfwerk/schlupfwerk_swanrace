@@ -5,11 +5,12 @@ extends Resource
 
 enum FeatherStyle { SOLID, GRADIENT }
 
-## Stable item ids (ADR 0012). Never rename an id: saves refer to them.
+## Stable item ids (ADR 0012). Never rename an id: saves refer to them. Retired
+## ids, never to be reused: jacket, winter_jacket, tank_top, hoodie (outfits,
+## dropped in ADR 0034; old saves just lose them).
 ## Slots hold one item at a time (or none).
 const SLOTS := {
 	"head": ["cap", "straw_hat", "top_hat", "cowboy_hat", "beanie", "wig", "wig_long"],
-	"outfit": ["jacket", "winter_jacket", "tank_top", "hoodie"],
 	"footwear": ["sneakers", "boots", "shoes", "flip_flops"],
 	"back": ["backpack", "bag", "cape", "dog_bag", "cat_bag", "ostrich_egg"],
 	"necklace": ["necklace_round", "necklace", "necklace_pearls"],
@@ -40,7 +41,7 @@ func is_wearing(id: String) -> bool:
 	return accessories.has(id)
 
 
-## The item worn in a slot ("head", "outfit", "footwear"), or "".
+## The item worn in a slot ("head", "footwear"...), or "".
 func slot_item(slot: String) -> String:
 	for id: String in SLOTS[slot]:
 		if accessories.has(id):

@@ -83,9 +83,7 @@ static func textured(path: String, height: float, turn := 0.0, drop_below := 0.0
 	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = source_material.albedo_texture if source_material else null
-	material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	material.roughness = 1.0
+	Toon.style(material)
 	result.surface_set_material(0, material)
 	_lock.lock()
 	_cache[key] = result

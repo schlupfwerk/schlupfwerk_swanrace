@@ -187,7 +187,7 @@ func _build_stage() -> void:
 	var floor_instance := MeshInstance3D.new()
 	floor_instance.mesh = floor_mesh
 	floor_instance.position.y = -0.1
-	floor_instance.material_override = Scenery.flat(Scenery.SAND, 1.0)
+	floor_instance.material_override = Scenery.flat(Scenery.SAND)
 	add_child(floor_instance)
 
 	# The swan, facing the camera, hidden in the egg until it hatches.

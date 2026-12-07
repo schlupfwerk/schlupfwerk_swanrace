@@ -78,7 +78,7 @@ static func _build_city_ground(parent: Node3D, course: SaoPauloCircuit) -> void:
 	mesh.size = Vector2(3000, 3000)
 	var ground := MeshInstance3D.new()
 	ground.mesh = mesh
-	ground.material_override = Scenery.flat(CITY_GROUND, 1.0)
+	ground.material_override = Scenery.flat(CITY_GROUND)
 	ground.position = Vector3(0.0, -0.05, 0.0)
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(ground)

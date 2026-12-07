@@ -2,12 +2,11 @@ shader_type spatial;
 // Superhero cape: the mesh rests draped over the swan's back, from the
 // shoulders to the tail. With speed it lifts and flies straight out behind,
 // rippling. UV.x goes across the cape, UV.y from the shoulders (0) to the hem (1).
-render_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;
+render_mode cull_disabled, diffuse_toon, specular_disabled;
 
 uniform vec3 color : source_color = vec3(0.8);
 // 0 = still, 1 = running fast (shared with the clothes).
 uniform float sway = 0.0;
-uniform float roughness_value = 0.75;
 // Where the cape is tied and how big it is (set by swan_model.gd).
 uniform float top_y = 0.46;
 uniform float top_z = -0.24;
@@ -32,8 +31,8 @@ void vertex() {
 void fragment() {
 	// A darker inside, so the lining reads as the back of the fabric.
 	ALBEDO = FRONT_FACING ? color : color * 0.6;
-	ROUGHNESS = roughness_value;
-	SPECULAR = 0.3;
-	RIM = 0.15;
-	RIM_TINT = 0.6;
+	// Toon edge width and rim: keep in step with Toon.EDGE, RIM and RIM_TINT.
+	ROUGHNESS = 0.08;
+	RIM = 0.3;
+	RIM_TINT = 0.35;
 }

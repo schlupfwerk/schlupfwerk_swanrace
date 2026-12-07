@@ -15,8 +15,6 @@ const SLOT_ROWS := [
 	["head", "HEAD", "HEAD_COLOR", "head", [["", "NONE"], ["cap", "CAP"], ["straw_hat", "STRAW_HAT"],
 			["top_hat", "TOP_HAT"], ["cowboy_hat", "COWBOY_HAT"], ["beanie", "BEANIE"],
 			["wig", "WIG_CURLY"], ["wig_long", "WIG_LONG"]]],
-	["outfit", "OUTFIT", "OUTFIT_COLOR", "body", [["", "NONE"], ["jacket", "LEATHER_JACKET"],
-			["winter_jacket", "WINTER_JACKET"], ["tank_top", "TANK_TOP"], ["hoodie", "HOODIE"]]],
 	["necklace", "NECKLACE", "NECKLACE_COLOR", "neck", [["", "NONE"],
 			["necklace_round", "NECKLACE_ROUND"], ["necklace", "NECKLACE_V"],
 			["necklace_pearls", "NECKLACE_PEARLS"]]],
@@ -183,7 +181,7 @@ func _build_stage() -> void:
 	floor_mesh.height = 0.2
 	_floor.mesh = floor_mesh
 	_floor.position = Vector3(2.2, -0.1, 0)
-	_floor.material_override = Scenery.flat(Scenery.SAND, 1.0)
+	_floor.material_override = Scenery.flat(Scenery.SAND)
 	add_child(_floor)
 
 	_model.position = Vector3(2.2, 0, 0)

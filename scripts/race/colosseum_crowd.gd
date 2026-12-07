@@ -6,6 +6,8 @@ extends Node3D
 ## and the crowd roars for a few seconds. A soft murmur plays all along.
 
 const CHEER_TIME := 3.5
+## Share of the people drawn in lite mode (Settings.lite).
+const LITE_CROWD := 0.35
 const SHADER := """
 shader_type spatial;
 render_mode diffuse_lambert_wrap, specular_disabled;
@@ -46,8 +48,13 @@ func setup(transforms: Array[Transform3D], colors: Array[Color], rng: RandomNumb
 	var groups := []
 	for n in skins.size():
 		groups.append([])
+	# Lite mode: about a third of the people (the stands hold ~7,700, 800k
+	# triangles). Still drawn from the whole stands, so they look less full.
+	var keep := LITE_CROWD if Settings.lite() else 1.0
 	for k in transforms.size():
-		groups[rng.randi_range(0, skins.size() - 1)].append(k)
+		var skin := rng.randi_range(0, skins.size() - 1)
+		if rng.randf() < keep:
+			groups[skin].append(k)
 	for n in skins.size():
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

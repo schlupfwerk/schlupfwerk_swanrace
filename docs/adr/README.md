@@ -32,3 +32,4 @@ and what it costs. One file per decision, numbered in order.
 | [0024](0024-sidereal-circuit-loops-and-falling.md) | Sidereal Circuit: loop courses, bridges and falling into space | Accepted |
 | [0025](0025-scenery-models-made-with-meshy.md) | Scenery models made with Meshy, recolored in code | Proposed |
 | [0033](0033-pc-builds-on-github-no-steam.md) | PC builds on GitHub Releases; no Steam | Accepted |
+| [0034](0034-meshy-swan-and-accessories-no-outfits.md) | Meshy swan body and accessories; no outfits | Accepted |

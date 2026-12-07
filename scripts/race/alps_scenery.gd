@@ -194,7 +194,7 @@ static func _build_valley(parent: Node3D, course: AlpsCourse) -> void:
 	mesh.size = Vector2(4000, 4000)
 	var meadow := MeshInstance3D.new()
 	meadow.mesh = mesh
-	meadow.material_override = Scenery.flat(MEADOW, 1.0)
+	meadow.material_override = Scenery.flat(MEADOW)
 	var middle := course.points[course.sample_count() / 2]
 	meadow.position = Vector3(middle.x, AlpsCourse.TOP_HEIGHT - AlpsCourse.DROP - 12.0, middle.y)
 	meadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -516,7 +516,7 @@ static func _build_gate(parent: Node3D, course: CourseTrack, distance: float, tr
 	_add_mesh(parent, st.commit(), IslandScenery.checker_material(), false)
 
 	var banner_y := ground + 5.8
-	var post_mat := Scenery.flat(trim, 0.8)
+	var post_mat := Scenery.flat(trim)
 	for lateral: float in [left, right]:
 		var foot := course.ground_height_at(distance, lateral)
 		var height := banner_y + 0.7 - foot

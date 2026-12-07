@@ -158,8 +158,7 @@ static func _build_promenade(parent: Node3D, course: RioCourse) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = _wave_texture()
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-	mat.roughness = 0.9
+	Toon.style(mat)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	IslandScenery._add_mesh(parent, st.commit(), mat, false)
 

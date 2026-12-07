@@ -1,7 +1,7 @@
 shader_type spatial;
 // Cartoon feathers: one color or a vertical gradient over the whole swan,
 // with rows of scalloped feather edges so the plumage reads as feathers.
-render_mode diffuse_lambert_wrap, specular_schlick_ggx;
+render_mode diffuse_toon, specular_disabled;
 
 uniform vec3 color_bottom : source_color = vec3(1.0);
 uniform vec3 color_top : source_color = vec3(1.0);
@@ -35,8 +35,8 @@ void fragment() {
 	rim *= away_from_poles;
 	float shade = mix(1.0, mix(1.0, 0.9, clamp(cell.y, 0.0, 1.0)), away_from_poles);
 	ALBEDO = color * shade * (1.0 - feather_contrast * rim);
-	ROUGHNESS = 0.7;
-	SPECULAR = 0.25;
-	RIM = 0.2;
-	RIM_TINT = 0.5;
+	// Toon edge width and rim: keep in step with Toon.EDGE, RIM and RIM_TINT.
+	ROUGHNESS = 0.08;
+	RIM = 0.3;
+	RIM_TINT = 0.35;
 }

@@ -64,13 +64,13 @@ var _music_stream: AudioStreamWAV:
 
 func _ready() -> void:
 	Settings.apply_menu_scale(false)
-	_map_id = Settings.map
+	_map_id = RaceSetup.map()
 	_track = Maps.make_course(_map_id)
 	if _track == null:
 		get_tree().change_scene_to_file.call_deferred(Maps.CIRCUIT_SCENE)
 		return
 	_laps = _track.looped
-	_total_laps = Settings.laps if _laps else 1
+	_total_laps = RaceSetup.laps() if _laps else 1
 	_track.build_scenery(self)
 	_spawn_racers()
 
@@ -147,7 +147,7 @@ static func _render_music(id: String) -> AudioStreamWAV:
 
 ## The player and the bots on a grid behind the start line.
 func _spawn_racers() -> void:
-	var count := clampi(Settings.racers, 1, 12)
+	var count := clampi(RaceSetup.racers(), 1, 12)
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var player_slot := count / 2
@@ -182,11 +182,11 @@ func _spawn_racers() -> void:
 				player_input.auto_changed.connect(func(on: bool) -> void:
 					_hud.show_message(tr("AUTO_THROTTLE_ON" if on else "AUTO_THROTTLE_OFF"), 2.0))
 			swan.brain = player_input
-			swan.look = Profile.look
+			swan.look = RaceSetup.player_look()
 			_player = racer
 			player_tracker = tracker
 		else:
-			swan.look = BotLooks.make(rng, Profile.look, used_names)
+			swan.look = BotLooks.make(rng, RaceSetup.player_look(), used_names)
 			var bot := CourseBotBrain.new(rng.randf_range(skill_range.x, skill_range.y), rng.randi())
 			bot.track = _track
 			bot.swan = swan
