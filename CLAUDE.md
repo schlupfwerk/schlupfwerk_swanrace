@@ -359,8 +359,10 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
   **troféu dourado flutuando** sobre a cabeça do 1º, **musiquinha de corrida finalizada** O pódio fica num **trecho reto e plano da própria pista** (`IslandTrack.podium_spot`), de
   costas para a floresta, com os blocos apoiados na areia. (`scripts/audio/victory_music.gd`), até o jogador sair
   (correr de novo ou voltar ao menu).
-- **Buzina:** H no teclado, Y/Triângulo no controle. O cisne **sempre** dá um "honk" e joga a
-  cabeça; com cachorro ou gato na bolsa, o bicho responde logo depois, latindo ou miando (decisão do
+- **Buzina:** H no teclado, Y/Triângulo no controle. O cisne **sempre** buzina e joga a
+  cabeça, com **variações** sorteadas (uma, duas ou três buzinadas, caindo, subindo, grave:
+  `Swan.TOOTS`) e um tom próprio de cada cisne (pelo apelido). O **rival mais perto à frente** (até
+  20 m) **buzina de volta** logo depois; com cachorro ou gato na bolsa, o bicho responde logo depois, latindo ou miando (decisão do
   dono, 2026-12-01: antes o bicho tomava o lugar da buzina).
 - **A cada volta:** "Faltam X voltas!" (e "Última volta!" na penúltima).
 - **Desenho dos controles** no canto inferior esquerdo da corrida, aceso conforme o que está

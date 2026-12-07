@@ -4,6 +4,16 @@ extends Node3D
 ## The simulation runs at a fixed tick (deterministic); rendering
 ## interpolates between ticks so it stays smooth at any frame rate.
 
+## Every swan joins this group (the player's horn looks for a rival in it).
+const GROUP := &"swans"
+## The horn's toots: the pitch of each honk, HONK_GAP seconds apart (single,
+## double, falling, rising "honk?", three quick ones, a low one).
+const TOOTS := [[1.0], [1.0, 1.0], [1.06, 0.9], [0.95, 1.18], [1.1, 1.1, 1.1], [0.8]]
+const HONK_GAP := 0.24
+## A rival up to this far (m) in front of the player (cosine of the angle off
+## its heading) honks back at the player's horn.
+const HONK_BACK_RANGE := 20.0
+const HONK_BACK_CONE := 0.6
 const TICK := 1.0 / 60.0
 ## Seconds without control after bumping into the forest.
 const STUN_TIME := 2.5
@@ -71,6 +81,12 @@ var _pet_player := _make_player(-6.0)
 var _pet_timer := 3.0
 var _horn_player := _make_player(-2.0)
 var _horn_cooldown := 0.0
+## The honks still to play in this toot (pitch of each) and the seconds to the
+## next one.
+var _toot: Array = []
+var _next_honk_in := 0.0
+## Seconds until this swan honks back at the player (negative: not asked).
+var _honk_back_in := -1.0
 ## The pet's answer to the horn, and the seconds until it plays.
 var _pet_answer: AudioStream
 var _pet_answer_in := 0.0
@@ -97,6 +113,8 @@ func _ready() -> void:
 	_bump_player.stream = Sfx.land()
 	_bump_player.pitch_scale = 0.6
 	_scream_player.stream = Sfx.scream()
+	add_to_group(GROUP)
+	_horn_player.max_polyphony = 3
 	_scream_player.unit_size = 14.0
 	for player in [_step_player, _jump_player, _land_player, _bump_player, _pet_player, _horn_player,
 			_scream_player]:
@@ -296,7 +314,7 @@ func _update_pet(delta: float) -> void:
 
 
 ## Horn button: the swan always honks; a pet in the bag answers right after,
-## barking or meowing.
+## barking or meowing. A rival just ahead of the player honks back.
 func _update_horn(delta: float) -> void:
 	_horn_cooldown -= delta
 	if _pet_answer:
@@ -306,14 +324,33 @@ func _update_horn(delta: float) -> void:
 			_pet_player.pitch_scale = randf_range(0.92, 1.08)
 			_pet_player.play()
 			_pet_answer = null
-	var pressed := brain is PlayerInput and controls_enabled and Input.is_action_just_pressed("horn")
-	if not pressed or _horn_cooldown > 0.0:
-		return
-	_horn_cooldown = 0.35
+	if not _toot.is_empty():
+		_next_honk_in -= delta
+		if _next_honk_in <= 0.0:
+			_horn_player.pitch_scale = horn_voice() * float(_toot.pop_front()) * randf_range(0.97, 1.03)
+			_horn_player.play()
+			model.honk()
+			_next_honk_in = HONK_GAP
+	if _honk_back_in >= 0.0:
+		_honk_back_in -= delta
+		if _honk_back_in < 0.0:
+			honk()
+	if brain is PlayerInput and controls_enabled and Input.is_action_just_pressed("horn") \
+			and honk():
+		var rival := _rival_ahead()
+		if rival and rival._honk_back_in < 0.0 and rival._toot.is_empty():
+			rival._honk_back_in = _toot.size() * HONK_GAP + randf_range(0.35, 0.7)
+
+
+## Toots the horn (one of TOOTS, picked at random). False while the last one
+## is still on.
+func honk() -> bool:
+	if _horn_cooldown > 0.0 or not _toot.is_empty():
+		return false
 	_horn_player.stream = Sfx.honk()
-	_horn_player.pitch_scale = randf_range(0.96, 1.04)
-	_horn_player.play()
-	model.honk()
+	_toot = TOOTS.pick_random().duplicate()
+	_next_honk_in = 0.0
+	_horn_cooldown = 0.35 + (_toot.size() - 1) * HONK_GAP
 	var answer: AudioStream = null
 	if look.is_wearing("dog_bag"):
 		answer = Sfx.bark()
@@ -321,9 +358,35 @@ func _update_horn(delta: float) -> void:
 		answer = Sfx.meow()
 	if answer:
 		_pet_answer = answer
-		_pet_answer_in = _horn_player.stream.get_length() * 0.8
+		_pet_answer_in = (_toot.size() - 1) * HONK_GAP + _horn_player.stream.get_length() * 0.8
 		# Not on top of its own chatter: the next one waits a few seconds.
 		_pet_timer = maxf(_pet_timer, 4.0)
+	return true
+
+
+## Each swan has its own horn: higher or lower, from its nickname.
+func horn_voice() -> float:
+	return 0.82 + 0.4 * float(absi(look.nickname.hash()) % 101) / 100.0
+
+
+## The closest other swan within HONK_BACK_RANGE in front of this one.
+func _rival_ahead() -> Swan:
+	var forward := -global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var best: Swan = null
+	var best_distance := HONK_BACK_RANGE
+	for node in get_tree().get_nodes_in_group(GROUP):
+		var other := node as Swan
+		if other == null or other == self or not other.visible:
+			continue
+		var to := other.global_position - global_position
+		to.y = 0.0
+		var distance := to.length()
+		if distance < best_distance and distance > 0.01 and to.normalized().dot(forward) > HONK_BACK_CONE:
+			best = other
+			best_distance = distance
+	return best
 
 
 ## The face fits the moment: dizzy, crying, surprised, determined, laughing.
