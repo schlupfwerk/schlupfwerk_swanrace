@@ -5,12 +5,9 @@ All notable changes to Swan Race. The format follows
 
 ## [Unreleased]
 
-### Changed
+## [1.2.0] - 2026-12-07
 
-- Phones start on Ultra low graphics (and OpenGL) on the first run and after "Restore defaults";
-  players can raise it. Saved choices are kept.
-
-## [1.2.0] - not yet tagged
+Released as build 113.
 
 A new look for the swan, a horn that talks back and lighter graphics for weak phones.
 
@@ -20,7 +17,6 @@ A new look for the swan, a horn that talks back and lighter graphics for weak ph
 - Home: a Quick race button (random map, swan and rivals, one lap) next to the Custom race.
 - Ultra low quality for weak phone GPUs, which also switches to the OpenGL renderer, and a lite
   mode (no outlines, small swan parts hidden far away, half the scenery detail, a smaller crowd).
-
 - Horn variations: one, two or three honks, falling, rising or low, and each swan has its own
   pitch. The closest rival ahead honks back.
 
@@ -37,6 +33,8 @@ A new look for the swan, a horn that talks back and lighter graphics for weak ph
 - Outfits are gone (jackets, tank top, hoodie): they did not look good on the swan. Saves that
   had one just lose it.
 - Scroll bars are wide and high contrast.
+- Phones start on Ultra low graphics (and OpenGL) on the first run and after "Restore defaults";
+  players can raise it. Saved choices are kept.
 
 - README and the Windows and Linux LEIA-ME say "USB or Bluetooth controller (gamepad)" instead of
   naming console brands. The in-game button hints are unchanged.
@@ -163,8 +161,8 @@ Released as build 101.
 - Deploy share organised as one folder per platform and per build. (#30)
 - The build mounts the deploy share again when its session has gone stale. (#36)
 
-[1.2.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...main
-[1.1.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...v1.1.1
+[1.2.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...v1.2.0
+[1.1.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...v1.1.0
 [1.0.3]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...main
 [1.0.2]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.1...v1.0.2
