@@ -92,16 +92,15 @@ prioridade.
 
 ## O cisne
 - **Visual:** cisne cartoon misturado com avestruz (pescoço longo em S, corpo redondo,
-  pernas compridas). Forma **simples e lisa**, poucos detalhes e poucos triângulos,
-  montada com primitivas suaves e shading toon.
+  pernas compridas). Forma **simples e lisa**, poucos detalhes e poucos triângulos, com shading
+  toon. Corpo, pescoço, cabeça, bico e asas vêm de um modelo do Meshy (`assets/models/swan/swan.glb`)
+  cortado em peças com pivôs por `SwanMesh` (ADR 0034); pernas, pés e olhos continuam no código.
 - **Personalização** (tudo só visual):
   - penas em **cor sólida ou gradiente** (cor de baixo → cor de cima);
   - cor das **patas**;
   - **Slots (um item por vez, depois a cor):**
     - **Cabeça:** boné, chapéu de palha, cartola, chapéu de cowboy, gorro, peruca cacheada,
       peruca lisa.
-    - **Roupa** (com volume, não colada no corpo): jaqueta de couro, jaqueta de inverno,
-      regata, moletom. Jaquetas e moletom viram mangas nas asas.
     - **Costas** (balançam com a passada): mochila, bolsa, capa de super-herói (esvoaça
       com a velocidade), bolsa com cachorrinho (late), bolsa com gatinho (mia), ovo de
       avestruz.
@@ -112,7 +111,11 @@ prioridade.
   - **Colar** (slot): círculo, em V ou pérolas, com cor.
   - **Extras:** batom (só na ponta do bico, com cor), cílios (sim/não, longos para cima), meias
     (até a metade da perna, com cor).
-  - **Óculos** ficam no meio do bico. **Jaquetas abertas na frente**, sem barra embaixo.
+  - **Óculos** ficam no meio do bico. **Sem roupas** (ADR 0034: não ficaram boas; os ids antigos
+    estão aposentados).
+  - **Chapéus, perucas, óculos e cílios são modelos do Meshy** (`assets/models/swan/accessories/`,
+    `AccessoryMesh`), pintados no código com a cor escolhida; nos óculos, armação e lentes são peças
+    separadas.
   - **Até 10 personagens** salvos no aparelho (`Profile.characters`, `Profile.selected`), cada um
     personalizado à parte; "+ Novo" cria um com visual sorteado, "Apagar" remove (sempre fica 1).
     Tudo salva na hora.
@@ -127,7 +130,7 @@ prioridade.
     controle. Nomes longos de opções diminuem a letra para caber inteiros (nunca "...").
   - **Óculos:** redondo, quadrado, aviador, viseira e redondo pequeno.
   - **Costas:** mochila, bolsas e ovo ficam perto do pescoço (`PACK_SHIFT`); a bolsa vai
-    deitada. Colares ficam no alto do pescoço, acima de golas e capuz.
+    deitada. Colares ficam no alto do pescoço.
 - **Apelido** de até 16 caracteres, com botão de sortear (para quem está sem teclado).
   Aparece acima do cisne e no HUD.
 - **Todos os cisnes têm exatamente a mesma habilidade.** Não existem cisnes mais
@@ -137,8 +140,6 @@ prioridade.
   **4,5 s**. Passadas longas, pernas afastadas.
 - **Jeito desengonçado:** pernas com joelho que dobra; o corpo balança e torce a cada passada; quanto
   mais rápido, **mais baixa a cabeça** e **mais as asas apontam para trás**.
-- **Roupas são camadas de tecido** separadas do corpo (`shaders/cloth.gdshader`): jaquetas e
-  moletom são soltos, a barra balança e vai para trás com a velocidade; a regata é justa.
 - **Rosto:** cabeça comprida e bicuda, olhos grandes e baixos (cílios ficam livres dos
   chapéus), sem sobrancelhas, e **expressões** automáticas (feliz, bravo no
   turbo/subida, surpreso no ar, tonto ao bater, chorando ao se afogar ou em último, rindo ao

@@ -12,7 +12,6 @@ enum Face { HAPPY, ANGRY, LAUGH, CRY, SURPRISED, DIZZY }
 
 const FEATHER_SHADER := preload("res://shaders/feather.gdshader")
 const LENS_SHADER := preload("res://shaders/lens.gdshader")
-const CLOTH_SHADER := preload("res://shaders/cloth.gdshader")
 const CAPE_SHADER := preload("res://shaders/cape.gdshader")
 const LEG_SHADER := preload("res://shaders/leg.gdshader")
 
@@ -27,8 +26,6 @@ const OUTLINE_WIDTH := 0.008
 ## not drawn farther than LITE_SMALL_RANGE from the camera.
 const LITE_SMALL_PART := 0.3
 const LITE_SMALL_RANGE := 18.0
-## Outfits whose sleeves cover the wings.
-const SLEEVED := ["jacket", "winter_jacket", "hoodie"]
 ## The pets in the bags (Meshy models with their textures, ADR 0025).
 const PUPPY_MODEL := "res://assets/models/animals/puppy_head.glb"
 const KITTEN_MODEL := "res://assets/models/animals/kitten_head.glb"
@@ -44,9 +41,6 @@ const EXPRESSIONS := {
 	Face.SURPRISED: [1.15, 0.65],
 	Face.DIZZY: [0.95, 1.0],
 }
-## Head shape: the beak (and what sits on it) starts this much further forward
-## than on a round head, for a longer, pointier face.
-const SNOUT := 0.1
 ## Eyes sit low on the head, well under any hat, so the lashes show.
 const EYE_Y := -0.02
 ## Packs on the back (not the cape) sit this far from where they were drawn:
@@ -82,10 +76,12 @@ var _leg_mat := ShaderMaterial.new()
 var _lens_mat := ShaderMaterial.new()
 var _body_pivot := Node3D.new()
 var _neck := Node3D.new()
+## The head turns around where it joins the neck (_head_joint); _head, its
+## child, is the middle of the skull, where the eyes and hats are placed.
+var _head_joint := Node3D.new()
 var _head := Node3D.new()
 var _wing_l := Node3D.new()
 var _wing_r := Node3D.new()
-var _wing_meshes: Array[MeshInstance3D] = []
 var _hips: Array[Node3D] = []
 var _knees: Array[Node3D] = []
 var _bare_feet: Array[MeshInstance3D] = []
@@ -145,7 +141,6 @@ func _init() -> void:
 	_build_head_items()
 	_build_glasses()
 	_build_face_items()
-	_build_outfits()
 	_build_footwear()
 	_build_back_items()
 	_build_effects()
@@ -186,14 +181,6 @@ func apply_look(look: SwanLook) -> void:
 		foot.visible = open_feet and not socks
 	for foot in _sock_feet:
 		foot.visible = open_feet and socks
-	# Jackets and the hoodie turn the wings into sleeves; roomy clothes move the
-	# wings out so they come through the fabric.
-	var outfit := look.slot_item("outfit")
-	var wing_x := 0.47 if outfit == "" or outfit == "tank_top" else 0.58
-	_wing_l.position.x = -wing_x
-	_wing_r.position.x = wing_x
-	for wing in _wing_meshes:
-		wing.material_override = _item_mats[outfit] if outfit in SLEEVED else _feather_mat
 
 
 ## 0 = invisible, 1 = solid. Used to blink back in after drowning.
@@ -270,8 +257,8 @@ func animate(delta: float, speed_ratio: float, steer: float, accel: float,
 	_neck.rotation.y = -_turn_look * 0.45 + sin(Time.get_ticks_msec() * 0.03) * 0.55 * _daze
 	_neck.rotation.z = -_turn_look * 0.2 + sin(Time.get_ticks_msec() * 0.021) * 0.25 * _daze
 	_honk = move_toward(_honk, 0.0, delta * 2.5)
-	_head.rotation.x = -(_neck.rotation.x + _body_pivot.rotation.x) * 0.75 + 0.5 * drowning
-	_head.rotation.x -= sin(_honk * PI) * 0.5
+	_head_joint.rotation.x = -(_neck.rotation.x + _body_pivot.rotation.x) * 0.75 + 0.5 * drowning
+	_head_joint.rotation.x -= sin(_honk * PI) * 0.5
 	_daze_stars.visible = _daze > 0.05
 	_daze_stars.rotation.y += delta * 6.0
 	_animate_face(delta)
@@ -291,7 +278,7 @@ func animate(delta: float, speed_ratio: float, steer: float, accel: float,
 	_back.rotation.z = sin(_phase + 0.9) * 0.16 * moving
 	_back.rotation.x = absf(sin(_phase + 0.5)) * 0.12 * moving - 0.04 * moving
 	_back.position.y = 0.45 + absf(cos(_phase)) * 0.04 * moving
-	# Fabric (and the cape) trails behind with speed and bounces with the stride.
+	# The cape trails behind with speed and bounces with the stride.
 	var sway := clampf(speed_ratio * 0.9 + absf(sin(_phase)) * 0.25 * moving, 0.0, 1.3)
 	for mat: ShaderMaterial in _cloth_mats.values():
 		mat.set_shader_parameter("sway", sway)
@@ -370,35 +357,25 @@ func daze() -> void:
 func _build_body() -> void:
 	_body_pivot.position.y = BODY_HEIGHT
 	add_child(_body_pivot)
-	_sphere(_body_pivot, 0.5, Vector3(1.0, 0.85, 1.3), Vector3.ZERO, _feather_mat)
-	# Tail: a fluffy tuft and two layers of long plumes fanning up and back.
-	_sphere(_body_pivot, 0.2, Vector3(1.3, 0.8, 1.3), Vector3(0, 0.2, 0.6), _feather_mat,
-			Vector3(0.7, 0, 0))
-	for k in 9:
-		var fan := (k - 4) * 0.2
-		_sphere(_body_pivot, 0.5, Vector3(0.13, 0.05, 0.62), Vector3(fan * 0.35, 0.34, 0.78),
-				_feather_mat, Vector3(0.75 - absf(fan) * 0.25, fan, fan * 0.3), 10, 5)
-	for k in 7:
-		var fan := (k - 3) * 0.26
-		_sphere(_body_pivot, 0.5, Vector3(0.11, 0.045, 0.48), Vector3(fan * 0.3, 0.16, 0.74),
-				_feather_mat, Vector3(0.35 - absf(fan) * 0.15, fan, fan * 0.3), 10, 5)
+	var parts := SwanMesh.parts(HEAD_SCALE)
+	# Body and tail, one Meshy model cut in parts (SwanMesh).
+	_add(_body_pivot, parts.body, Vector3.ZERO, Vector3.ONE, _feather_mat)
 	# S-shaped neck on its own pivot, so the head can lower when running.
-	_neck.position = Vector3(0, 0.3, -0.42)
+	_neck.position = parts.neck_at
 	_body_pivot.add_child(_neck)
-	_capsule(_neck, 0.15, 0.7, Vector3(0, 0.15, -0.08), _feather_mat, Vector3(-0.35, 0, 0))
-	_capsule(_neck, 0.12, 0.65, Vector3(0, 0.6, -0.22), _feather_mat, Vector3(0.12, 0, 0))
+	_add(_neck, parts.neck, Vector3.ZERO, Vector3.ONE, _feather_mat)
 
 
 func _build_head() -> void:
-	_head.position = Vector3(0, 0.94, -0.2)
+	var parts := SwanMesh.parts(HEAD_SCALE)
+	_head_joint.position = parts.head_joint_at
+	_neck.add_child(_head_joint)
+	_head.position = parts.head_at
 	_head.scale = Vector3.ONE * HEAD_SCALE
-	_neck.add_child(_head)
-	# A long, pointy head: stretched forward, then a feathered snout tapering
-	# into the beak.
-	_sphere(_head, 0.21, Vector3(0.92, 0.95, 1.3), Vector3.ZERO, _feather_mat)
-	_sphere(_head, 0.13, Vector3(0.95, 0.8, 1.5), Vector3(0, -0.035, -0.2), _feather_mat)
-	_add(_head, _cylinder(0.085, 0.015, 0.3, 12), Vector3(0, -0.04, -0.3 - SNOUT), Vector3.ONE,
-			_toon(BEAK_COLOR), Vector3(-PI / 2, 0, 0))
+	_head_joint.add_child(_head)
+	# A long head tapering into the beak.
+	_add(_head, parts.head, Vector3.ZERO, Vector3.ONE, _feather_mat)
+	_add(_head, parts.beak, Vector3.ZERO, Vector3.ONE, _toon(BEAK_COLOR))
 	# Big cartoon eyes, low on the head: each eye squashes for expressions and blinks.
 	var white := _toon(Color.WHITE)
 	var black := _toon(DARK)
@@ -455,16 +432,12 @@ func _build_head() -> void:
 func _build_wings() -> void:
 	for side in [-1.0, 1.0]:
 		var pivot := _wing_l if side < 0 else _wing_r
-		pivot.position = Vector3(0.47 * side, 0.18, 0.02)
+		var parts := SwanMesh.parts(HEAD_SCALE)
+		var at: Vector3 = parts.wing_at
+		pivot.position = Vector3(at.x * side, at.y, at.z)
 		_body_pivot.add_child(pivot)
-		var wing := _sphere(pivot, 0.5, Vector3(0.14, 0.55, 0.95), Vector3(0.03 * side, -0.24, 0.08),
+		_add(pivot, parts["wing_l" if side < 0 else "wing_r"], Vector3.ZERO, Vector3.ONE,
 				_feather_mat)
-		_wing_meshes.append(wing)
-		# Long flight feathers fanning out from the back of the wing.
-		for k in 4:
-			_sphere(pivot, 0.5, Vector3(0.05, 0.13, 0.5),
-					Vector3(0.04 * side, -0.38 + 0.09 * k, 0.55 + 0.03 * k), _feather_mat,
-					Vector3(0.25 + 0.12 * k, 0, 0), 10, 5)
 
 
 ## Legs with a knee: hip pivot -> thigh -> knee pivot -> shin -> foot.
@@ -540,7 +513,6 @@ func _wear(id: String, mesh: MeshInstance3D) -> MeshInstance3D:
 
 
 func _build_head_items() -> void:
-	var band := _toon(Color("3a2a22"))
 	# Hats sit on their own pivot, a little above the head, clear of the eyes.
 	var hats := Node3D.new()
 	hats.position.y = HAT_LIFT
@@ -548,145 +520,56 @@ func _build_head_items() -> void:
 	var brimmed := Node3D.new()
 	brimmed.position.y = BRIM_LIFT
 	_head.add_child(brimmed)
-	# Cap.
-	var cap := _item("cap")
-	_wear("cap", _add(hats, _dome(0.225), Vector3(0, 0.06, 0.02), Vector3(1, 1, 1.05), cap))
-	_wear("cap", _add(hats, _cylinder(0.17, 0.17, 0.025, 16), Vector3(0, 0.07, -0.19),
-			Vector3(1, 1, 1.25), cap))
-	_wear("cap", _sphere(hats, 0.03, Vector3.ONE, Vector3(0, 0.29, 0.02), cap))
-	# Straw hat: wide brim, low crown, ribbon.
-	var straw := _item("straw_hat")
-	_wear("straw_hat", _add(brimmed, _cylinder(0.44, 0.44, 0.03, 24), Vector3(0, 0.13, 0),
-			Vector3.ONE, straw))
-	_wear("straw_hat", _add(brimmed, _cylinder(0.2, 0.17, 0.17, 18), Vector3(0, 0.22, 0),
-			Vector3.ONE, straw))
-	_wear("straw_hat", _add(brimmed, _cylinder(0.205, 0.2, 0.05, 18), Vector3(0, 0.17, 0),
-			Vector3.ONE, _toon(Color("c0392b"))))
-	# Top hat: tall crown and a band.
-	var top := _item("top_hat")
-	_wear("top_hat", _add(brimmed, _cylinder(0.3, 0.3, 0.03, 20), Vector3(0, 0.15, 0),
-			Vector3.ONE, top))
-	_wear("top_hat", _add(brimmed, _cylinder(0.17, 0.18, 0.4, 18), Vector3(0, 0.36, 0),
-			Vector3.ONE, top))
-	_wear("top_hat", _add(brimmed, _cylinder(0.185, 0.185, 0.06, 18), Vector3(0, 0.2, 0),
-			Vector3.ONE, band))
-	# Cowboy hat: curled brim and a rounded crown.
-	var cowboy := _item("cowboy_hat")
-	_wear("cowboy_hat", _add(brimmed, _cylinder(0.36, 0.36, 0.025, 20), Vector3(0, 0.13, 0),
-			Vector3(1, 1, 0.85), cowboy))
-	var curl := TorusMesh.new()
-	curl.inner_radius = 0.3
-	curl.outer_radius = 0.4
-	curl.rings = 20
-	curl.ring_segments = 6
-	_wear("cowboy_hat", _add(brimmed, curl, Vector3(0, 0.16, 0), Vector3(1.05, 0.5, 0.9), cowboy))
-	_wear("cowboy_hat", _sphere(brimmed, 0.2, Vector3(1.0, 0.85, 1.15), Vector3(0, 0.24, 0), cowboy))
-	_wear("cowboy_hat", _add(brimmed, _cylinder(0.2, 0.2, 0.045, 18), Vector3(0, 0.17, 0),
-			Vector3(1, 1, 1.12), band))
-	# Beanie with a pompom.
-	var beanie := _item("beanie")
-	_wear("beanie", _add(hats, _dome(0.235), Vector3(0, 0.02, 0.01), Vector3(1, 1.1, 1.08), beanie))
-	var rim := TorusMesh.new()
-	rim.inner_radius = 0.19
-	rim.outer_radius = 0.255
-	rim.rings = 20
-	rim.ring_segments = 8
-	_wear("beanie", _add(hats, rim, Vector3(0, 0.04, 0.01), Vector3(1, 0.8, 1.08), beanie))
-	_wear("beanie", _sphere(hats, 0.075, Vector3.ONE, Vector3(0, 0.3, 0.01), _toon(Color("f4f4f4"))))
-	# Curly wig.
-	var wig := _item("wig")
-	for p in [Vector3(0, 0.18, 0.02), Vector3(-0.12, 0.13, 0.05), Vector3(0.12, 0.13, 0.05),
-			Vector3(0, 0.13, 0.15), Vector3(-0.11, 0.04, 0.14), Vector3(0.11, 0.04, 0.14),
-			Vector3(0, 0.02, 0.2), Vector3(-0.06, 0.2, -0.08), Vector3(0.06, 0.2, -0.08)]:
-		_wear("wig", _sphere(_head, 0.1, Vector3.ONE, p, wig, Vector3.ZERO, 10, 6))
-	# Long straight wig: a cap of hair, bangs and long locks down the back.
-	var long_wig := _item("wig_long")
-	_wear("wig_long", _add(_head, _dome(0.235), Vector3(0, 0.0, 0.02), Vector3(1.05, 1.05, 1.1),
-			long_wig))
-	_wear("wig_long", _sphere(_head, 0.12, Vector3(1.4, 0.45, 0.8), Vector3(0, 0.15, -0.14), long_wig))
-	# Hair over the whole back of the head, down to the neck (clear of the eyes).
-	_wear("wig_long", _sphere(_head, 0.235, Vector3(1.05, 1.0, 0.95), Vector3(0, -0.03, 0.12),
-			long_wig))
-	for k in 5:
-		var x := (k - 2) * 0.07
-		_wear("wig_long", _capsule(_head, 0.055, 0.55, Vector3(x, -0.16, 0.16 + absf(x) * 0.2),
-				long_wig, Vector3(0.18, 0, x * 0.6)))
+	# Meshy models (AccessoryMesh): size in meters and where the middle of
+	# their bottom goes.
+	_hat(hats, "cap", Vector3(0.5, 0, 0), Vector3(0, 0.0, -0.05))
+	_hat(brimmed, "straw_hat", Vector3(0.9, 0, 0), Vector3(0, 0.07, 0))
+	_hat(brimmed, "top_hat", Vector3(0.6, 0, 0), Vector3(0, 0.09, 0))
+	_hat(brimmed, "cowboy_hat", Vector3(0.8, 0, 0), Vector3(0, 0.07, 0))
+	_hat(hats, "beanie", Vector3(0.52, 0, 0), Vector3(0, -0.03, 0.01))
+	_hat(_head, "wig", Vector3(0.56, 0, 0), Vector3(0, -0.1, 0.07))
+	_hat(_head, "wig_long", Vector3(0.52, 0.8, 0), Vector3(0, -0.5, 0.1))
+
+
+func _hat(parent: Node3D, id: String, size: Vector3, at: Vector3) -> void:
+	_wear(id, _add(parent, AccessoryMesh.get_mesh(id, size).main, at, Vector3.ONE, _item(id)))
 
 
 func _build_glasses() -> void:
-	# Perched halfway down the beak.
-	var at := Vector3(0, 0.02, -0.36)
+	# Perched halfway down the beak: the front of the frame here, the arms back
+	# along the head.
+	var at := Vector3(0, 0.03, -0.38)
 	var frame := _item("glasses")
 	for style: String in SwanLook.GLASSES_STYLES:
-		_item_meshes["glasses_" + style] = []
-	var arms := []
-	for side in [-1.0, 1.0]:
-		# Round.
-		_wear("glasses_round", _add(_head, _torus(0.06, 0.078), at + Vector3(0.1 * side, 0, 0),
-				Vector3.ONE, frame, Vector3(PI / 2, 0, 0)))
-		_wear("glasses_round", _add(_head, _cylinder(0.062, 0.062, 0.006, 16),
-				at + Vector3(0.1 * side, 0, 0), Vector3.ONE, _lens_mat, Vector3(PI / 2, 0, 0)))
-		# Square: four thin bars and a flat lens.
-		for bar in [[Vector3(0, 0.06, 0), Vector3(0.16, 0.018, 0.02)],
-				[Vector3(0, -0.06, 0), Vector3(0.16, 0.018, 0.02)],
-				[Vector3(-0.07, 0, 0), Vector3(0.018, 0.13, 0.02)],
-				[Vector3(0.07, 0, 0), Vector3(0.018, 0.13, 0.02)]]:
-			_wear("glasses_square", _add(_head, _box(bar[1]),
-					at + Vector3(0.1 * side, 0, 0) + bar[0], Vector3.ONE, frame))
-		_wear("glasses_square", _add(_head, _box(Vector3(0.13, 0.11, 0.006)),
-				at + Vector3(0.1 * side, 0, 0), Vector3.ONE, _lens_mat))
-		# Aviator: teardrop lenses, tilted in.
-		_wear("glasses_aviator", _add(_head, _torus(0.062, 0.076), at + Vector3(0.1 * side, -0.015, 0),
-				Vector3(1.1, 1.0, 1.3), frame, Vector3(PI / 2, 0, 0.25 * side)))
-		_wear("glasses_aviator", _add(_head, _cylinder(0.064, 0.064, 0.006, 16),
-				at + Vector3(0.1 * side, -0.015, 0), Vector3(1.1, 1.0, 1.3), _lens_mat,
-				Vector3(PI / 2, 0, 0.25 * side)))
-		# Small round: little wire circles out at the arms, joined by a long bridge.
-		_wear("glasses_small_round", _add(_head, _torus(0.038, 0.046),
-				at + Vector3(0.15 * side, 0, 0), Vector3.ONE, frame, Vector3(PI / 2, 0, 0)))
-		_wear("glasses_small_round", _add(_head, _cylinder(0.04, 0.04, 0.006, 16),
-				at + Vector3(0.15 * side, 0, 0), Vector3.ONE, _lens_mat, Vector3(PI / 2, 0, 0)))
-		arms.append(side)
-	# Visor: one wide lens across both eyes.
-	_wear("glasses_visor", _add(_head, _box(Vector3(0.44, 0.11, 0.012)), at + Vector3(0, 0, -0.01),
-			Vector3.ONE, _lens_mat))
-	_wear("glasses_visor", _add(_head, _box(Vector3(0.46, 0.022, 0.03)), at + Vector3(0, 0.06, -0.01),
-			Vector3.ONE, frame))
-	# Bridge and arms, shared by every shape.
-	for style: String in SwanLook.GLASSES_STYLES:
 		var id := "glasses_" + style
-		if style == "small_round":
-			_wear(id, _add(_head, _box(Vector3(0.22, 0.012, 0.012)), at + Vector3(0, 0.012, 0),
-					Vector3.ONE, frame))
-		elif style != "visor":
-			_wear(id, _add(_head, _box(Vector3(0.05, 0.015, 0.015)), at + Vector3(0, 0.01, -0.01),
-					Vector3.ONE, frame))
-		for side: float in arms:
-			_wear(id, _add(_head, _box(Vector3(0.015, 0.015, 0.33)),
-					Vector3(0.2 * side, 0.04, -0.195),
-					Vector3.ONE, frame))
+		_item_meshes[id] = []
+		var meshes: Dictionary = AccessoryMesh.get_mesh(id, Vector3(0.46, 0, 0), Vector3(0.5, 0.5, 0.0))
+		_wear(id, _add(_head, meshes.main, at, Vector3.ONE, frame))
+		if meshes.has("lens"):
+			_wear(id, _add(_head, meshes.lens, at, Vector3.ONE, _lens_mat))
 
 
 func _build_face_items() -> void:
 	# Lipstick: only the tip of the beak.
 	var lipstick := _item("lipstick")
 	lipstick.roughness = 0.2
-	_wear("lipstick", _add(_head, _cylinder(0.05, 0.019, 0.13, 12), Vector3(0, -0.04, -0.39 - SNOUT),
+	var parts := SwanMesh.parts(HEAD_SCALE)
+	var tip: Vector3 = parts.beak_tip
+	_wear("lipstick", _add(_head, _cylinder(0.05, 0.019, 0.13, 12), tip + Vector3(0, 0, 0.05),
 			Vector3.ONE, lipstick, Vector3(-PI / 2, 0, 0)))
-	# Lashes: big, fanning out from the outer corner of each eye (between its top
-	# and its side), so they show beside the eye instead of on top of it.
+	# Lashes: a fan over the outer corner of each eye, leaning out (beside the
+	# eye, not on top of it).
 	var black := _toon(DARK)
+	var lashes: ArrayMesh = AccessoryMesh.get_mesh("lashes", Vector3(0.15, 0, 0)).main
 	for side in [-1.0, 1.0]:
 		var eye := Vector3(0.12 * side, EYE_Y, -0.12)
-		for i in 3:
-			var tilt := 0.55 + 0.4 * i
-			var out := Vector3(sin(tilt) * side, cos(tilt), -0.35).normalized()
-			_wear("lashes", _segment(_head, eye + out * 0.07, eye + out * 0.15, 0.011, black))
+		_wear("lashes", _add(_head, lashes, eye + Vector3(0.05 * side, 0.06, -0.03), Vector3.ONE,
+				black, Vector3(-0.3, PI - 0.64 * side, 0.5 * side)))
 	# Necklaces sit high on the neck, well above any collar or hood, tipping
 	# forward a little.
-	var center := Vector3(0, 0.5, -0.23)
-	var radius := 0.15
-	var tilt_angle := -0.5
+	var center: Vector3 = parts.collar_center
+	var radius: float = parts.collar_radius
+	var tilt_angle: float = parts.collar_tilt
 	var tilt := Basis(Vector3.RIGHT, tilt_angle)
 	var front := center + tilt * Vector3(0, 0, -radius)
 	var round := _item("necklace_round")
@@ -697,7 +580,7 @@ func _build_face_items() -> void:
 	vee.metallic = 0.6
 	_wear("necklace", _add(_neck, _torus(radius - 0.01, radius + 0.01), center, Vector3.ONE,
 			vee, Vector3(tilt_angle, 0, 0)))
-	var pendant := front + Vector3(0, -0.08, -0.03)
+	var pendant := Vector3(0, front.y - 0.08, SwanMesh.neck_front(front.y - 0.08) - 0.04)
 	for side in [-1.0, 1.0]:
 		var start := center + tilt * Vector3(side * radius * sin(0.8), 0, -radius * cos(0.8))
 		_wear("necklace", _segment(_neck, start, pendant, 0.011, vee))
@@ -712,92 +595,6 @@ func _build_face_items() -> void:
 		var droop := 0.03 * maxf(cos(a), 0.0)
 		_wear("necklace_pearls", _sphere(_neck, 0.028, Vector3.ONE,
 				center + on_ring + Vector3(0, -droop, 0), pearls, Vector3.ZERO, 8, 5))
-
-
-## Clothes are separate layers of fabric around the body, not painted on it.
-## Loose ones (jackets, hoodie) trail and flutter with speed; the tank top is tight.
-func _build_outfits() -> void:
-	# Leather jacket: open front, lapels and collar; the wings come out as sleeves.
-	var leather := _cloth("jacket", 0.32, -0.38, 70.0, 0.085, 0.07, 1.0)
-	var sleeve := _item("jacket")
-	sleeve.roughness = 0.4
-	for side in [-1.0, 1.0]:
-		_wear("jacket", _add(_body_pivot, _box(Vector3(0.14, 0.3, 0.025)),
-				Vector3(0.25 * side, 0.18, -0.72), Vector3.ONE, sleeve,
-				Vector3(-0.5, 0.5 * side, 0.3 * side)))
-	_wear("jacket", _add(_body_pivot, _torus(0.13, 0.23), Vector3(0, 0.42, -0.47), Vector3.ONE,
-			sleeve, Vector3(-0.35, 0, 0)))
-
-	# Winter jacket: puffy and quilted but close to the body, covering the back
-	# up to the shoulders, open at the front, with a snug collar.
-	var winter := _cloth("winter_jacket", 0.4, -0.4, 60.0, 0.075, 0.03, 0.4, 0.1, 0.0)
-	winter.set_shader_parameter("quilt", 1.0)
-	_wear("winter_jacket", _add(_body_pivot, _torus(0.13, 0.23), Vector3(0, 0.42, -0.46),
-			Vector3(1, 1.15, 1), _item("winter_jacket"), Vector3(-0.35, 0, 0)))
-
-	# Tank top: tight and closed, covering the back, with a scoop neck at the
-	# front and armholes for the wings (the wings stay feathers).
-	_cloth("tank_top", 0.41, -0.34, 0.0, 0.03, 0.0, 0.12, 0.17, 0.2)
-
-	# Hoodie: closed and roomy, a hood behind the neck, front pocket and strings.
-	_cloth("hoodie", 0.34, -0.4, 0.0, 0.1, 0.06, 0.8)
-	var hoodie := _item("hoodie")
-	_wear("hoodie", _sphere(_body_pivot, 0.28, Vector3(1.1, 0.8, 0.9), Vector3(0, 0.47, -0.16),
-			hoodie, Vector3(0.6, 0, 0)))
-	_wear("hoodie", _add(_body_pivot, _box(Vector3(0.44, 0.2, 0.05)), Vector3(0, -0.12, -0.8),
-			Vector3.ONE, hoodie, Vector3(-0.3, 0, 0)))
-	for side in [-1.0, 1.0]:
-		_wear("hoodie", _capsule(_body_pivot, 0.012, 0.22, Vector3(0.06 * side, 0.2, -0.72),
-				_toon(Color("f4f4f4")), Vector3(-0.3, 0, 0)))
-
-
-## A fabric tube around the body, from `top` down to `bottom` (body space),
-## leaving `gap` degrees open at the front. `margin` is how far it stands off
-## the feathers, `flare` how much wider the hem gets. `neckline` lowers the
-## top at the front and `armholes` at the sides.
-func _cloth(id: String, top: float, bottom: float, gap: float, margin: float, flare: float,
-		looseness: float, neckline := 0.0, armholes := 0.0) -> ShaderMaterial:
-	_item(id)
-	var mat := ShaderMaterial.new()
-	mat.shader = CLOTH_SHADER
-	mat.set_shader_parameter("looseness", looseness)
-	_cloth_mats[id] = mat
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := 10
-	var columns := 32
-	var from := deg_to_rad(gap * 0.5)
-	var to := TAU - deg_to_rad(gap * 0.5)
-	var grid := []
-	for j in rings + 1:
-		var t := float(j) / rings
-		var row := []
-		for k in columns + 1:
-			var a := lerpf(from, to, float(k) / columns)
-			var edge := top - neckline * pow(maxf(cos(a), 0.0), 2.0) - armholes * pow(sin(a), 8.0)
-			var y := lerpf(edge, bottom, t)
-			# Follow the body's egg shape, standing off it.
-			var shape := sqrt(maxf(0.2, 1.0 - pow(y / 0.44, 2.0)))
-			var rx := 0.5 * shape + margin + flare * t
-			var rz := 0.65 * shape + margin + flare * t
-			row.append([Vector3(sin(a) * rx, y, -cos(a) * rz - 0.03), Vector2(float(k) / columns, t)])
-		grid.append(row)
-	for j in rings:
-		for k in columns:
-			for corner: Array in [[j, k], [j, k + 1], [j + 1, k + 1], [j, k], [j + 1, k + 1], [j + 1, k]]:
-				var point: Array = grid[corner[0]][corner[1]]
-				st.set_uv(point[1])
-				st.add_vertex(point[0])
-	st.index()
-	st.generate_normals()
-	var instance := MeshInstance3D.new()
-	instance.mesh = st.commit()
-	instance.material_override = mat
-	_body_pivot.add_child(instance)
-	_meshes.append(instance)
-	_wear(id, instance)
-	return mat
-
 
 
 ## Footwear: one pair at a time. Relative to the knee, the ground is y = -0.43.
@@ -1244,7 +1041,7 @@ static func _fade(color: Color) -> Gradient:
 static func _add_outline(mat: Material) -> void:
 	if mat == null or mat.next_pass != null or Settings.lite():
 		return
-	if mat is ShaderMaterial and (mat.shader == LENS_SHADER or mat.shader == CLOTH_SHADER):
+	if mat is ShaderMaterial and mat.shader == LENS_SHADER:
 		return
 	if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		return
@@ -1305,12 +1102,22 @@ func anchor(zone: String) -> Vector3:
 
 
 ## Podium: a medal on a ribbon around the neck.
-func hang_medal(color: Color) -> void:
+## Returns where the medal hangs (neck space).
+func hang_medal(color: Color) -> Vector3:
+	# Hung like the V necklace: the ribbon goes around the neck where necklaces
+	# sit and the medal hangs just below the front.
+	var parts := SwanMesh.parts(HEAD_SCALE)
+	var center: Vector3 = parts.collar_center
+	var radius: float = parts.collar_radius
+	var tilt := Basis(Vector3.RIGHT, parts.collar_tilt)
+	var y := center.y - 0.16
+	var at := Vector3(0, y, SwanMesh.neck_front(y) - 0.04)
 	var ribbon := _toon(Color("2f6fe0"))
 	for side in [-1.0, 1.0]:
-		_segment(_neck, Vector3(0.12 * side, 0.32, -0.08), Vector3(0.02 * side, 0.08, -0.3), 0.012,
-				ribbon)
-	_medal(_neck, Vector3(0, 0.03, -0.32), color, Vector3(-0.3, 0, 0))
+		var start := center + tilt * Vector3(side * radius, 0, 0)
+		_segment(_neck, start, at + Vector3(0.02 * side, 0.05, 0), 0.012, ribbon)
+	_medal(_neck, at, color, Vector3(parts.collar_tilt * 0.5, 0, 0))
+	return at
 
 
 ## Last place celebrates as if it had won: a "1" medal on the neck, one wing
@@ -1318,19 +1125,20 @@ func hang_medal(color: Color) -> void:
 ## apart, bouncing.
 func celebrate(medal: Color) -> void:
 	_celebrating = true
-	hang_medal(medal)
+	var at := hang_medal(medal)
 	var number := Label3D.new()
 	number.text = "1"
 	number.font_size = 64
 	number.outline_size = 0
 	number.pixel_size = 0.0022
 	number.modulate = Color("6b4a10")
-	number.position = Vector3(0, 0.03, -0.355)
-	number.rotation = Vector3(-0.3, PI, 0)
+	number.position = at + Vector3(0, 0, -0.035)
+	number.rotation = Vector3(SwanMesh.parts(HEAD_SCALE).collar_tilt * 0.5, PI, 0)
 	number.double_sided = false
 	_neck.add_child(number)
 	# Lower beak that opens wide, with a pink tongue.
-	_jaw.position = Vector3(0, -0.075, -0.17 - SNOUT)
+	var tip: Vector3 = SwanMesh.parts(HEAD_SCALE).beak_tip
+	_jaw.position = Vector3(0, tip.y - 0.05, tip.z + 0.3)
 	_head.add_child(_jaw)
 	_add(_jaw, _cylinder(0.07, 0.012, 0.26, 12), Vector3(0, -0.01, -0.13), Vector3(1, 0.55, 1),
 			_toon(BEAK_COLOR.darkened(0.08)), Vector3(-PI / 2, 0, 0))
@@ -1344,8 +1152,8 @@ func _celebrate_pose() -> void:
 	_wing_r.rotation = Vector3(0.75, 0.2, 2.0 + sin(t * 9.0) * 0.12)
 	_wing_l.rotation = Vector3(0.6, -0.3, -0.35)
 	_jaw.rotation.x = -0.6 - sin(t * 14.0) * 0.12
-	_head.rotation.x -= 0.35
-	_head.rotation.z = sin(t * 3.0) * 0.12
+	_head_joint.rotation.x -= 0.35
+	_head_joint.rotation.z = sin(t * 3.0) * 0.12
 	_body_pivot.rotation.z = sin(t * 3.0) * 0.08
 	_body_pivot.position.y -= 0.06 + absf(sin(t * 6.0)) * 0.05
 	# Legs wide apart, knees bent.
@@ -1367,8 +1175,8 @@ func _dance_pose() -> void:
 	var t := Time.get_ticks_msec() * 0.001 * 4.2 + _dance_offset
 	_body_pivot.rotation.z = sin(t) * 0.1
 	_body_pivot.position.y -= absf(sin(t)) * 0.06
-	_head.rotation.z = sin(t + 0.6) * 0.15
-	_head.rotation.x += sin(t * 2.0) * 0.08
+	_head_joint.rotation.z = sin(t + 0.6) * 0.15
+	_head_joint.rotation.x += sin(t * 2.0) * 0.08
 	_wing_l.rotation = Vector3(0.0, 0.0, -0.25 - maxf(sin(t), 0.0) * 0.35)
 	_wing_r.rotation = Vector3(0.0, 0.0, 0.25 + maxf(-sin(t), 0.0) * 0.35)
 	# Tapping feet: one knee lifts, then the other.

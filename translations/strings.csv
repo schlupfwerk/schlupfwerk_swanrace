@@ -15,7 +15,6 @@ GLASSES,Glasses,Óculos
 LASHES,Lashes,Cílios
 MAKEUP,Makeup,Maquiagem
 NECKLACE,Necklace,Colar
-JACKET,Jacket,Jaqueta
 NONE,None,Nenhum
 FOOTWEAR,Footwear,Calçado
 FOOTWEAR_COLOR,Footwear color,Cor do calçado
@@ -137,12 +136,6 @@ FRAME_COLOR,Frame color,Cor da armação
 LENS,Lens,Lente
 LENS_COLOR,Lens color,Cor da lente
 LENS_COLOR_2,Lens bottom color,Cor da lente (baixo)
-OUTFIT,Outfit,Roupa
-OUTFIT_COLOR,Outfit color,Cor da roupa
-LEATHER_JACKET,Leather jacket,Jaqueta de couro
-WINTER_JACKET,Winter jacket,Jaqueta de inverno
-TANK_TOP,Tank top,Regata
-HOODIE,Hoodie,Moletom
 BACK_ITEM,On the back,Costas
 BACK_COLOR,Back item color,Cor (costas)
 BACKPACK,Backpack,Mochila
