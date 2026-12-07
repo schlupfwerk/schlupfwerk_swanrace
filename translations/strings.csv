@@ -241,7 +241,6 @@ HINT_TABS_TOUCH,Tap a tab   Back: return,Toque numa aba   Voltar: retornar
 HINT_WARDROBE_TOUCH,Tap ‹ › to change   Drag the swan to turn it,Toque em ‹ › para mudar   Arraste o cisne para girar
 HOME_HINT_TOUCH,Tap the tabs and buttons   Back: return,Toque nas abas e nos botões   Voltar: retornar
 HINT_SETTINGS_TOUCH,Tap ‹ › to change   Back: cancel,Toque em ‹ › para mudar   Voltar: cancelar
-RESULTS_HINT_TOUCH,,
 PRESS_START_TOUCH,Tap to race,Toque para correr
 RACE_AGAIN,Race again,Correr de novo
 TO_MENU,Menu,Menu

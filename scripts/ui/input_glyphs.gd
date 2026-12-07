@@ -10,19 +10,27 @@ enum Kind { KEYBOARD, XBOX, PLAYSTATION, TOUCH }
 
 const PLAYSTATION_TAGS := ["ps3", "ps4", "ps5", "dualsense", "dualshock", "playstation", "sony"]
 
+## Keys a phone sends by itself (volume, back, menu, media).
+const PHONE_KEYS := [KEY_VOLUMEUP, KEY_VOLUMEDOWN, KEY_VOLUMEMUTE, KEY_BACK, KEY_MENU, KEY_HOMEPAGE,
+		KEY_MEDIAPLAY, KEY_MEDIASTOP, KEY_MEDIANEXT, KEY_MEDIAPREVIOUS, KEY_UNKNOWN]
+
 var kind := Kind.KEYBOARD
+var _mobile := OS.has_feature("mobile")
 ## On the keyboard, true when the player steers with the arrows (not WASD).
 var arrows := false
 
 
 func _ready() -> void:
-	if OS.has_feature("mobile"):
+	if _mobile:
 		kind = Kind.TOUCH
 
 
 func _input(event: InputEvent) -> void:
 	var new_kind := kind
 	if event is InputEventKey and event.pressed:
+		# On a phone, the volume and system keys come as keys too: not a keyboard.
+		if _mobile and (event as InputEventKey).keycode in PHONE_KEYS:
+			return
 		new_kind = Kind.KEYBOARD
 		var key: Key = event.physical_keycode
 		if key in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT] and not arrows:
@@ -32,8 +40,9 @@ func _input(event: InputEvent) -> void:
 			arrows = false
 			changed.emit()
 	elif event is InputEventMouseButton and event.pressed:
-		# A touch also arrives as an emulated mouse click: that one is still touch.
-		if event.device != InputEvent.DEVICE_ID_EMULATION:
+		# A touch also arrives as an emulated mouse click: that one is still touch
+		# (and on a phone every click is, whatever device it says).
+		if event.device != InputEvent.DEVICE_ID_EMULATION and not _mobile:
 			new_kind = Kind.KEYBOARD
 	elif event is InputEventScreenTouch:
 		new_kind = Kind.TOUCH

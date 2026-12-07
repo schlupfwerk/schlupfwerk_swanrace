@@ -333,7 +333,9 @@ func show_results(standings: Array[Dictionary]) -> void:
 	var footer := _board_label(18)
 	if not fastest.is_empty():
 		footer.text = tr("PODIUM_BEST_LAP") % [format_time(fastest.best), fastest.name] + "      "
-	footer.text += tr("RESULTS_HINT_" + InputGlyphs._suffix())
+	# On touch the buttons below say it all (and an empty translation shows its key).
+	if InputGlyphs.kind != InputGlyphs.Kind.TOUCH:
+		footer.text += tr("RESULTS_HINT_" + InputGlyphs._suffix())
 	column.add_child(footer)
 	# Buttons for touch and mouse (Enter / A and Esc / B still work too).
 	var buttons := HBoxContainer.new()

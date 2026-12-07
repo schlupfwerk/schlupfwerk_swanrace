@@ -12,6 +12,15 @@ All notable changes to Swan Race. The format follows
 - Ultra low quality for weak phone GPUs, which also switches to the OpenGL renderer, and a lite
   mode (no outlines, small swan parts hidden far away, half the scenery detail, a smaller crowd).
 
+- Horn variations: one, two or three honks, falling, rising or low, and each swan has its own
+  pitch. The closest rival ahead honks back.
+
+### Fixed
+
+- Race results on touch showed "RESULTS_HINT_TOUCH" next to the best lap.
+- On phones, the volume and system keys (or a click not marked as a touch) no longer switch the
+  game to keyboard controls.
+
 ### Changed
 
 - The swan's body, neck, head, beak and wings come from a Meshy model; hats, wigs, glasses and
