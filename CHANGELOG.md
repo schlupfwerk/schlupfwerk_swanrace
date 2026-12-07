@@ -5,7 +5,20 @@ All notable changes to Swan Race. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Cel-shaded look: two flat light tones with a crisp edge and a rim light on the swans.
+- Home: a Quick race button (random map, swan and rivals, one lap) next to the Custom race.
+- Ultra low quality for weak phone GPUs, which also switches to the OpenGL renderer, and a lite
+  mode (no outlines, small swan parts hidden far away, half the scenery detail, a smaller crowd).
+
 ### Changed
+
+- The swan's body, neck, head, beak and wings come from a Meshy model; hats, wigs, glasses and
+  lashes are Meshy models too (ADR 0034).
+- Outfits are gone (jackets, tank top, hoodie): they did not look good on the swan. Saves that
+  had one just lose it.
+- Scroll bars are wide and high contrast.
 
 - README and the Windows and Linux LEIA-ME say "USB or Bluetooth controller (gamepad)" instead of
   naming console brands. The in-game button hints are unchanged.
