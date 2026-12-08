@@ -15,6 +15,8 @@ All notable changes to Swan Race. The format follows
 - The German grandstand crowd: rounder people with hair or hats, waving and cheering.
 - Android (Play Store): the app bundle is optimized with R8, so its code is about 88% smaller
   (5.0 MB to 0.58 MB of dex) and loads less on startup.
+- On phones, the first time version 1.2 opens, graphics go to Ultra low (with OpenGL), as on a new
+  install, whatever quality was saved before. The player can raise it again.
 
 ### Fixed
 
