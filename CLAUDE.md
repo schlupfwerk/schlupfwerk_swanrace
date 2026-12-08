@@ -568,6 +568,12 @@ Godot: as versões exatas do SDK e do JDK podem mudar.
   mais lento: espere a abertura antes de tocar. Se `adb screencap` travar, use
   `adb emu screenrecord screenshot <arquivo>` (sai em retrato).
 - O APK não pede nenhuma permissão (nem internet); confira com `aapt2 dump xmltree`.
+- **R8 no AAB da loja** (preset "Android Produção", build com Gradle): a Godot não tem opção para isso, então
+  `dist/android/enable_r8.sh` liga `minifyEnabled` no template instalado (`android/build`) com as regras de
+  `dist/android/proguard-rules.pro` (mantém todo `org.godotengine.**`, chamado por JNI, e `-dontobfuscate`).
+  O `build-main.yml` instala o template à mão e roda o script antes do export; num template novo local,
+  rode o script também. Medido no 1.2.0: dex de 5,0 MB → 0,58 MB (3.883 → 607 classes, só AndroidX/Kotlin
+  sem uso saíram). O APK de teste ("Android") não usa Gradle e fica sem R8.
 
 **iOS (depois):** num Mac com Xcode, a Godot exporta um projeto do Xcode, que é
 compilado e enviado ao TestFlight. No futuro, isso pode rodar no GitHub Actions

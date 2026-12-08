@@ -13,6 +13,8 @@ All notable changes to Swan Race. The format follows
   cherry trees and the pagoda in Tokyo; the Eiffel Tower; the far watchtowers of the Great Wall.
 - The backpack, the shoulder bag, sneakers, boots and shoes are new models.
 - The German grandstand crowd: rounder people with hair or hats, waving and cheering.
+- Android (Play Store): the app bundle is optimized with R8, so its code is about 88% smaller
+  (5.0 MB to 0.58 MB of dex) and loads less on startup.
 
 ### Fixed
 
