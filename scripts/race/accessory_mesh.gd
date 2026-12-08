@@ -1,5 +1,5 @@
 class_name AccessoryMesh
-## Hats, wigs, glasses and lashes made with Meshy (smart topology, untextured;
+## Hats, wigs, glasses, lashes, packs and shoes made with Meshy (smart topology, untextured;
 ## assets/models/swan/accessories/<id>.glb), as meshes painted in code by
 ## SwanModel with the color the player picks.
 ##

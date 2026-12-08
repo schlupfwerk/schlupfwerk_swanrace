@@ -16,6 +16,10 @@ const STONE_DARK := Color("b8935a")
 const NEMES_BLUE := Color("2a5fa8")
 const NEMES_GOLD := Color("e0b23c")
 const STEP := 2
+## Meshy models (ModelKit, ADR 0025).
+const MODELS := "res://assets/models/"
+const CAMEL := Color("c69a62")
+const CAMEL_DARK := Color("9c7444")
 
 
 static func build(parent: Node3D, course: EgyptCircuit) -> void:
@@ -27,6 +31,7 @@ static func build(parent: Node3D, course: EgyptCircuit) -> void:
 	_build_ground(parent, course, room)
 	_build_far(parent, course, rng)
 	_build_oasis(parent, course, rng)
+	_build_roadside(parent, course, room, rng)
 	for mover in course.movers:
 		parent.add_child(mover)
 	AlpsScenery._build_gate(parent, course, 0.0, NEMES_GOLD)
@@ -144,42 +149,14 @@ static func _build_far(parent: Node3D, course: EgyptCircuit, rng: RandomNumberGe
 		if k == 1:
 			MeshKit.add(st, MeshKit.cylinder(8.0, 0.0, 6.0, 4), IslandScenery._at(Vector3(spot.x, size * 0.65 - 2.0, spot.y),
 					Vector3.ONE, Vector3(0.0, PI / 4.0, 0.0)), NEMES_GOLD)
+	IslandScenery._add_mesh(parent, st.commit(), MeshKit.vertex_color_material(), false)
 	# Two sphinxes guarding the way to the pyramids, facing the track.
+	var sphinxes: Array[Transform3D] = []
 	for k: float in [-1.0, 1.0]:
 		var spot := center + ahead * (reach + 190.0) + side * k * 120.0
-		var yaw := atan2(ahead.x, ahead.y)
-		_sphinx(st, Vector3(spot.x, 0.0, spot.y), yaw, 6.0)
-	IslandScenery._add_mesh(parent, st.commit(), MeshKit.vertex_color_material(), false)
-
-
-## A lying sphinx facing -Z (towards `yaw`), `scale` times a 10 m model: a lion
-## body with front paws, and a head with the striped headdress.
-static func _sphinx(st: SurfaceTool, at: Vector3, yaw: float, scale: float) -> void:
-	var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale)
-	var parts := [
-		# [size, center, color]
-		[Vector3(3.0, 2.2, 7.0), Vector3(0, 1.1, 1.0), STONE],
-		[Vector3(2.6, 1.0, 1.4), Vector3(0, 2.4, 4.0), STONE_DARK],
-		[Vector3(0.9, 0.7, 3.2), Vector3(-0.9, 0.35, -3.8), STONE],
-		[Vector3(0.9, 0.7, 3.2), Vector3(0.9, 0.35, -3.8), STONE],
-		[Vector3(2.6, 2.4, 2.2), Vector3(0, 3.0, -1.8), STONE],
-	]
-	for part: Array in parts:
-		var box := BoxMesh.new()
-		box.size = part[0]
-		MeshKit.add(st, box, Transform3D(basis, at + basis * part[1]), part[2])
-	# Head and the headdress with stripes on both sides.
-	MeshKit.add(st, MeshKit.sphere(0.85, 10, 6), Transform3D(basis, at + basis * Vector3(0, 4.9, -2.4)), STONE)
-	var cloth := BoxMesh.new()
-	cloth.size = Vector3(2.2, 1.6, 0.5)
-	MeshKit.add(st, cloth, Transform3D(basis, at + basis * Vector3(0, 4.6, -1.9)), NEMES_GOLD)
-	for k in 5:
-		var stripe := BoxMesh.new()
-		stripe.size = Vector3(2.25, 0.14, 0.52)
-		MeshKit.add(st, stripe, Transform3D(basis, at + basis * Vector3(0, 4.0 + k * 0.3, -1.9)), NEMES_BLUE)
-	var top := BoxMesh.new()
-	top.size = Vector3(1.9, 0.4, 1.7)
-	MeshKit.add(st, top, Transform3D(basis, at + basis * Vector3(0, 5.6, -2.1)), NEMES_GOLD)
+		sphinxes.append(IslandScenery._placed(spot, -0.5, atan2(ahead.x, ahead.y), 1.0))
+	var sphinx := ModelKit.mesh(MODELS + "egypt/sphinx.glb", 30.0, STONE_DARK, STONE)
+	IslandScenery._multimesh(parent, sphinx, sphinxes, false, rng, false)
 
 
 ## An oasis by the start: a small pond with date palms around it, outside the
@@ -203,6 +180,66 @@ static func _build_oasis(parent: Node3D, course: EgyptCircuit, rng: RandomNumber
 		var spot := p + Vector2(cos(angle), sin(angle)) * rng.randf_range(10.5, 14.0)
 		palms.append(IslandScenery._placed(spot, y - 0.2, rng.randf() * TAU, rng.randf_range(0.8, 1.1)))
 	IslandScenery._multimesh(parent, RioScenery._palm_mesh(1), palms, true, rng)
+
+
+# --- Roadside ------------------------------------------------------------------
+
+## On the dunes along the road: pairs of obelisks every so often,
+## colonnades (a row of columns) and camels resting.
+static func _build_roadside(parent: Node3D, course: EgyptCircuit, room: PackedVector2Array,
+		rng: RandomNumberGenerator) -> void:
+	var obelisks: Array[Transform3D] = []
+	var columns: Array[Transform3D] = []
+	var camels: Array[Transform3D] = []
+	var d := 30.0
+	while d < course.length - 30.0:
+		d += rng.randf_range(35.0, 60.0)
+		var i := course.index_at(d)
+		var y := course.ground_height_at(d, 0.0)
+		var points := _profile(course, i, room)
+		var roll := rng.randf()
+		if roll < 0.35:
+			# A pair of obelisks, one on each side.
+			for k in 2:
+				var out := 3.5
+				if out > 0.85 * (room[i].x if k == 0 else room[i].y) - 1.0:
+					continue
+				var lateral := course.left_edge(i) - out if k == 0 else course.right_edge(i) + out
+				obelisks.append(IslandScenery._placed(course.edge(i, lateral),
+						y + AndesScenery._height_on(points, lateral) - 0.3, course.heading_at(i), 1.0))
+		elif roll < 0.7:
+			# A colonnade along one side.
+			var k := rng.randi_range(0, 1)
+			var out := rng.randf_range(4.0, 7.0)
+			for n in rng.randi_range(3, 6):
+				var j := course.index_at(d + n * 4.0)
+				if out > 0.85 * (room[j].x if k == 0 else room[j].y) - 1.0:
+					break
+				var lateral := course.left_edge(j) - out if k == 0 else course.right_edge(j) + out
+				var p := course.edge(j, lateral)
+				var height := rng.randf_range(0.9, 1.05)
+				var t := Transform3D(Basis(Vector3.UP, course.heading_at(j)).scaled(Vector3(1.0, height, 1.0)),
+						_v3(p, course.ground_height_at(d + n * 4.0, 0.0)
+						+ AndesScenery._height_on(_profile(course, j, room), lateral) - 0.3))
+				columns.append(t)
+		else:
+			# Camels resting on the dunes.
+			var k := rng.randi_range(0, 1)
+			var room_side: float = room[i].x if k == 0 else room[i].y
+			for n in rng.randi_range(1, 3):
+				var out := rng.randf_range(7.0, 14.0)
+				if out > 0.85 * room_side - 1.0:
+					continue
+				var lateral := course.left_edge(i) - out if k == 0 else course.right_edge(i) + out
+				camels.append(IslandScenery._placed(course.edge(i, lateral + rng.randf_range(-1.5, 1.5)) \
+						+ course.tangent(i) * n * 3.5,
+						y + AndesScenery._height_on(points, lateral) - 0.1, rng.randf() * TAU, rng.randf_range(0.9, 1.1)))
+	IslandScenery._multimesh(parent, ModelKit.mesh(MODELS + "egypt/obelisk.glb", 9.0, STONE_DARK, STONE),
+			obelisks, false, rng)
+	IslandScenery._multimesh(parent, ModelKit.mesh(MODELS + "egypt/temple_column.glb", 6.0, STONE_DARK, STONE),
+			columns, true, rng)
+	IslandScenery._multimesh(parent, ModelKit.mesh(MODELS + "animals/camel.glb", 2.3, CAMEL_DARK, CAMEL),
+			camels, true, rng)
 
 
 static func _v3(p: Vector2, y: float) -> Vector3:

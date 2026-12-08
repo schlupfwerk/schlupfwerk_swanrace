@@ -139,7 +139,9 @@ static func _build_far(parent: Node3D, course: GreatWallCourse, rng: RandomNumbe
 			var radius := rng.randf_range(260.0, 420.0)
 			MeshKit.add(st, MeshKit.sphere(1.0, 12, 6), IslandScenery._at(Vector3(spot.x, GreatWallCourse.BASE - 150.0,
 					spot.y), Vector3(radius, rng.randf_range(180.0, 320.0) + row * 60.0, radius)), FAR_RANGES[row])
-	# The far wall: blocks along a wavy line on a ridge to the left.
+	# The far wall: blocks along a wavy line on a ridge to the left, with a
+	# watchtower (a Meshy model, ADR 0025) every so often.
+	var towers: Array[Transform3D] = []
 	var steps := 120
 	for n in steps:
 		var u := float(n) / steps
@@ -152,10 +154,10 @@ static func _build_far(parent: Node3D, course: GreatWallCourse, rng: RandomNumbe
 		var yaw := atan2(-(b - a).x, -(b - a).y)
 		MeshKit.add(st, block, Transform3D(Basis(Vector3.UP, yaw), Vector3(mid.x, y, mid.y)), STONE_DARK)
 		if n % 15 == 0:
-			var tower := BoxMesh.new()
-			tower.size = Vector3(10.0, 14.0, 10.0)
-			MeshKit.add(st, tower, Transform3D(Basis(Vector3.UP, yaw), Vector3(mid.x, y + 3.0, mid.y)), STONE_DARK)
+			towers.append(IslandScenery._placed(mid, y - 4.0, yaw, 1.0))
 	IslandScenery._add_mesh(parent, st.commit(), MeshKit.vertex_color_material(), false)
+	IslandScenery._multimesh(parent, ModelKit.mesh("res://assets/models/great_wall/watchtower.glb", 18.0,
+			STONE_DARK, STONE), towers, false, rng, false)
 
 
 # --- The wall --------------------------------------------------------------------

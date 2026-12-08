@@ -17,6 +17,13 @@ const SNOW_SHADE := Color("d6e0ec")
 const VALLEY_GREEN := Color("6f8048")
 const RIVER := Color("5c8fb0")
 const STEP := 2
+## Meshy models (ModelKit, ADR 0025) on the slope right of the road.
+const MODELS := "res://assets/models/"
+const CACTUS_GREEN := Color("55703c")
+const ADOBE := Color("b07a50")
+const STRAW := Color("d0ae6a")
+const LLAMA_WOOL := Color("eadfcb")
+const LLAMA_BROWN := Color("9a6a44")
 
 
 static func build(parent: Node3D, course: AndesCourse) -> void:
@@ -27,6 +34,7 @@ static func build(parent: Node3D, course: AndesCourse) -> void:
 	var room := AlpsScenery._room(course)
 	_build_ground(parent, course, room)
 	_build_lines(parent, course)
+	_build_roadside(parent, course, room, rng)
 	_build_far(parent, course, rng)
 	_build_condors(parent, course)
 	for mover in course.movers:
@@ -127,6 +135,53 @@ static func _build_lines(parent: Node3D, course: AndesCourse) -> void:
 			AlpsScenery._stripe(st, course, i, j, line, 0.07, YELLOW_LINE)
 		i = j
 	IslandScenery._add_mesh(parent, st.commit(), MeshKit.vertex_color_material(), false)
+
+
+# --- Roadside ------------------------------------------------------------------
+
+## On the slope right of the road, every few meters: boulders, cardon cacti,
+## llamas grazing and now and then an adobe house, turned to the road.
+static func _build_roadside(parent: Node3D, course: AndesCourse, room: PackedVector2Array,
+		rng: RandomNumberGenerator) -> void:
+	var kinds := {
+		"boulder": ModelKit.mesh(MODELS + "andes/boulder.glb", 2.0, ROCK_DARK, ROCK),
+		"cactus": ModelKit.mesh(MODELS + "andes/cardon_cactus.glb", 4.5, CACTUS_GREEN, CACTUS_GREEN),
+		"house": ModelKit.mesh(MODELS + "andes/adobe_house.glb", 4.2, ADOBE, STRAW),
+		"llama": ModelKit.mesh(MODELS + "animals/llama.glb", 1.9, LLAMA_WOOL, LLAMA_BROWN),
+	}
+	var placed := {}
+	for kind: String in kinds:
+		placed[kind] = [] as Array[Transform3D]
+	var d := course.start_distance - 20.0
+	while d < course.finish_distance + 30.0:
+		d += rng.randf_range(6.0, 13.0)
+		var i := course.index_at(d)
+		var roll := rng.randf()
+		var kind := "boulder" if roll < 0.4 else ("cactus" if roll < 0.75 else ("llama" if roll < 0.92 else "house"))
+		var side := course.right_edge(i) + (rng.randf_range(4.5, 7.0) if kind == "house" else rng.randf_range(0.7, 2.6))
+		var y := _height_on(_profile(course, i, room), side) - (0.6 if kind == "house" else 0.15)
+		var at := course.edge(i, side)
+		var r := course.edge(i, 1.0) - course.points[i]
+		var t: Transform3D
+		if kind == "house":
+			t = IslandScenery._placed(at, y, atan2(-r.x, -r.y) + rng.randf_range(-0.3, 0.3), rng.randf_range(0.9, 1.1))
+		elif kind == "llama":
+			t = IslandScenery._placed(at, y, rng.randf() * TAU, rng.randf_range(0.85, 1.1))
+		else:
+			t = IslandScenery._varied(at, y, rng, 0.7, 1.4)
+		(placed[kind] as Array[Transform3D]).append(t)
+	for kind: String in kinds:
+		IslandScenery._multimesh(parent, kinds[kind], placed[kind], kind != "house", rng)
+
+
+## The ground's height at `lateral` along a cross-section from _profile.
+static func _height_on(points: Array, lateral: float) -> float:
+	for n in points.size() - 1:
+		var a: float = points[n][0]
+		var b: float = points[n + 1][0]
+		if lateral >= a and lateral <= b:
+			return lerpf(points[n][1], points[n + 1][1], (lateral - a) / maxf(b - a, 0.001))
+	return points[-1][1] if lateral > points[-1][0] else points[0][1]
 
 
 # --- Far away --------------------------------------------------------------------
