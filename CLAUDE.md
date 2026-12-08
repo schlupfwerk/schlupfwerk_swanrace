@@ -113,9 +113,9 @@ prioridade.
     (até a metade da perna, com cor).
   - **Óculos** ficam no meio do bico. **Sem roupas** (ADR 0034: não ficaram boas; os ids antigos
     estão aposentados).
-  - **Chapéus, perucas, óculos e cílios são modelos do Meshy** (`assets/models/swan/accessories/`,
-    `AccessoryMesh`), pintados no código com a cor escolhida; nos óculos, armação e lentes são peças
-    separadas.
+  - **Chapéus, perucas, óculos, cílios, mochila, bolsa, tênis, botas e sapatos são modelos do Meshy**
+    (`assets/models/swan/accessories/<id>.glb`, `AccessoryMesh`), pintados no código com a cor escolhida;
+    nos óculos, armação e lentes são peças separadas. Ovo, capa, bolsas com bicho e geta seguem no código.
   - **Até 10 personagens** salvos no aparelho (`Profile.characters`, `Profile.selected`), cada um
     personalizado à parte; "+ Novo" cria um com visual sorteado, "Apagar" remove (sempre fica 1).
     Tudo salva na hora.
@@ -132,7 +132,10 @@ prioridade.
   - **Costas:** mochila, bolsas e ovo ficam perto do pescoço (`PACK_SHIFT`); a bolsa vai
     deitada. Colares ficam no alto do pescoço.
 - **Apelido** de até 16 caracteres, com botão de sortear (para quem está sem teclado).
-  Aparece acima do cisne e no HUD.
+  Aparece acima do cisne e no HUD. Os nomes não se sobrepõem: o mais perto da câmera aparece e quem
+  ficaria por cima dele some; a menos de 4 m da câmera o nome some (`Swan._layout_labels`). Um cisne a
+  menos de 2 m da câmera some, e enfeites em MultiMesh somem com dither a menos de ~2 m dela (fora do
+  modo leve).
 - **Todos os cisnes têm exatamente a mesma habilidade.** Não existem cisnes mais
   rápidos, mais leves ou com atributos diferentes; os números do movimento são os
   mesmos para todos (`SwanMotor`).
@@ -470,10 +473,13 @@ descida:
   peças simples já presentes no modelo, ligadas/desligadas e recoloridas. Sem textura
   nem modelo novo por item. Todo item tem um **id fixo que nunca muda**.
 - **Modelos do Meshy no cenário (ADR 0025):** algumas peças repetidas (coqueiro, ipê e pedra da Ilha,
-  pinheiro e pedra dos Alpes, lanterna de Tóquio; a Floresta Alemã e as árvores de rua de São Paulo e
-  Paris continuam no código para não perder FPS no celular; com textura, por
+  pinheiro e pedra dos Alpes, lanterna e cerejeiras de Tóquio, árvores de rua de São Paulo e Paris,
+  pedras, cactos, lhamas e casas de adobe dos Andes, obeliscos, colunas e camelos do Egito, prédios e
+  quiosques do Rio, prédios, bancas e orelhões de São Paulo) e marcos (esfinge, pagode, Torre Eiffel,
+  torres da Muralha); a Floresta Alemã continua no código (o carvalho do Meshy não ficou melhor). Prédios
+  usam um modelo de 1 m esticado pela transformação (`ModelKit.mesh(..., 1.0, ..., Vector2.ONE)`). Com textura, por
   `ModelKit.textured`: vaca, cabra, veado e javali, o cachorrinho e o gatinho das bolsas, e os
-  planetas e a estação do Circuito Sideral) são `.glb` em `assets/models/` (LFS), gerados no Meshy (smart
+  planetas e a estação do Circuito Sideral. Todos são `.glb` em `assets/models/` (LFS), gerados no Meshy (smart
   topology, `meshy-t2`, sem textura, 500–2.000 triângulos) e pintados no código por `ModelKit` (peça
   que toca o chão = cor de baixo, as outras = cor de cima; neve e gelo opcionais), com o mesmo
   material toon e MultiMesh. Peça só troca se ficar claramente melhor e sem perder FPS; prompts pedem

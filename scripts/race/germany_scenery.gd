@@ -265,13 +265,8 @@ static func _build_grandstand(parent: Node3D, course: GermanyCircuit, rng: Rando
 			# Two spectators on each step of this 3 m slice.
 			for k in 2:
 				var person := pos + Vector3.UP * (0.3 + s * 0.4 + 0.45) \
-						+ basis.z * (k - 0.5) * 1.4
-				var shirt: Color = CROWD[rng.randi_range(0, CROWD.size() - 1)]
-				var body := BoxMesh.new()
-				body.size = Vector3(0.5, 0.7, 0.45)
-				MeshKit.add(st, body, Transform3D(basis, person), shirt)
-				MeshKit.add(st, MeshKit.sphere(0.17, 7, 4), _at(person + Vector3.UP * 0.55),
-						RioScenery.SKIN[rng.randi_range(0, RioScenery.SKIN.size() - 1)])
+						+ basis.z * ((k - 0.5) * 1.4 + rng.randf_range(-0.2, 0.2))
+				_fan(st, person, basis, rng)
 		# Roof on posts.
 		var roof := BoxMesh.new()
 		roof.size = Vector3(10.0, 0.3, 3.1)
@@ -297,6 +292,34 @@ static func _build_grandstand(parent: Node3D, course: GermanyCircuit, rng: Rando
 			MeshKit.add(st, flag, Transform3D(Basis(Vector3.UP, course.heading_at(i)) * Basis(Vector3.BACK, PI),
 					p + Vector3.DOWN * 0.35), CROWD[f % 6])
 	IslandScenery._add_mesh(parent, st.commit(), MeshKit.vertex_color_material(), true)
+
+
+## A spectator at `at` (the middle of the body), facing the track: a round
+## body in a team color, a head with hair or a hat, and arms down, waving
+## or both up cheering.
+static func _fan(st: SurfaceTool, at: Vector3, basis: Basis, rng: RandomNumberGenerator) -> void:
+	var shirt: Color = CROWD[rng.randi_range(0, CROWD.size() - 1)]
+	var skin: Color = RioScenery.SKIN[rng.randi_range(0, RioScenery.SKIN.size() - 1)]
+	var tall := rng.randf_range(0.9, 1.1)
+	MeshKit.add(st, MeshKit.sphere(0.5, 8, 5), Transform3D(basis.scaled(Vector3(0.5, 0.75, 0.4) * tall), at), shirt)
+	var head := at + Vector3.UP * 0.5 * tall
+	MeshKit.add(st, MeshKit.sphere(0.17, 8, 5), _at(head), skin)
+	match rng.randi_range(0, 2):
+		0:
+			# Hair.
+			MeshKit.add(st, MeshKit.sphere(0.18, 8, 4), _at(head + Vector3(0, 0.05, 0), Vector3(1.0, 0.7, 1.0)),
+					[Color("2b1d14"), Color("6b4a2b"), Color("d9b45a"), Color("1d1d22")][rng.randi_range(0, 3)])
+		1:
+			# A hat in a team color.
+			MeshKit.add(st, MeshKit.cylinder(0.17, 0.15, 0.12, 8), _at(head + Vector3.UP * 0.13),
+					CROWD[rng.randi_range(0, CROWD.size() - 1)])
+	var arms := rng.randi_range(0, 2)
+	for side: float in [-1.0, 1.0]:
+		var shoulder := at + basis * Vector3(0.24 * side, 0.2 * tall, 0.0)
+		# 0: down, 1: one waving, 2: both up.
+		var up := arms == 2 or (arms == 1 and side > 0.0)
+		var hand := shoulder + (basis * Vector3(0.18 * side, 0.45, -0.05) if up else basis * Vector3(0.08 * side, -0.35, -0.08))
+		RioScenery._bar(st, shoulder, hand, 0.06, shirt if not up else skin)
 
 
 # --- Obstacles and animals -------------------------------------------------------

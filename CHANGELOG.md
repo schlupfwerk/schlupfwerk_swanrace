@@ -5,6 +5,21 @@ All notable changes to Swan Race. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- New scenery models (Meshy): boulders, cardón cacti, llamas and adobe houses along the Andes road;
+  obelisks, columns, camels and a new sphinx in Egypt; new buildings and kiosks in Rio; brick and
+  office buildings, newsstands and phone booths in São Paulo; street trees in São Paulo and Paris;
+  cherry trees and the pagoda in Tokyo; the Eiffel Tower; the far watchtowers of the Great Wall.
+- The backpack, the shoulder bag, sneakers, boots and shoes are new models.
+- The German grandstand crowd: rounder people with hair or hats, waving and cheering.
+
+### Fixed
+
+- Rivals' name labels no longer pile up on each other or get huge right at the camera.
+- A swan passing right at the camera is hidden instead of filling the screen, and trees and props
+  right at the camera fade away (except in lite mode).
+
 ## [1.2.0] - 2026-12-07
 
 Released as build 113.

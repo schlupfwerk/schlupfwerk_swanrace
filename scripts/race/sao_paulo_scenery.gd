@@ -20,6 +20,9 @@ const LEAVES := [Color("3d6b2f"), Color("4a7a36"), Color("355f2a")]
 const BUILDING_COLORS := [Color("b8b4ab"), Color("9ea3a8"), Color("cfc6b5"), Color("8a8f96"),
 		Color("d8d2c4"), Color("7d8790"), Color("a89c8a"), Color("c4c9cc"), Color("6f7a86")]
 const WINDOW := Color("2f3a46")
+## Meshy models (ModelKit, ADR 0025).
+const MODELS := "res://assets/models/sao_paulo/"
+const BRICK_COLORS := [Color("a65a3e"), Color("b87452"), Color("8f4b36")]
 const UMBRELLAS := [Color("1d1d22"), Color("1d1d22"), Color("2a6fd1"), Color("e8412c"),
 		Color("ffd23f"), Color("3fbf6a"), Color("8a5cf6")]
 ## Outer sidewalk: from the curb out to here (lateral offset, negative = outside).
@@ -187,15 +190,11 @@ static func _build_median(parent: Node3D) -> void:
 
 # --- Trees, lamps, buildings -----------------------------------------------------------
 
-## A street tree (Paris uses it too). Built in code: the Meshy tree cost about
-## 10% FPS here on a Galaxy S23, with some 80 of them along the avenue.
+## A street tree with a wide crown (Paris uses it too): a Meshy model
+## (ModelKit, ADR 0025) of about 500 triangles, about as light as the old one
+## built in code.
 static func _tree_mesh(leaves: Color) -> Mesh:
-	var st := MeshKit.begin()
-	MeshKit.add(st, MeshKit.cylinder(0.18, 0.13, 3.2, 7), _at(Vector3(0, 1.6, 0)), TRUNK)
-	MeshKit.add(st, MeshKit.sphere(1.8, 10, 6), _at(Vector3(0, 4.2, 0), Vector3(1.0, 0.85, 1.0)), leaves)
-	MeshKit.add(st, MeshKit.sphere(1.2, 9, 5), _at(Vector3(0.9, 4.9, 0.4)), leaves.lightened(0.08))
-	MeshKit.add(st, MeshKit.sphere(1.1, 9, 5), _at(Vector3(-0.8, 4.7, -0.5)), leaves.darkened(0.08))
-	return MeshKit.finish(st)
+	return ModelKit.mesh("res://assets/models/paris/plane_tree.glb", 6.0, TRUNK, leaves)
 
 
 static func _lamp_mesh() -> Mesh:
@@ -236,55 +235,49 @@ static func _build_trees_and_lamps(parent: Node3D, course: SaoPauloCircuit, rng:
 	IslandScenery._multimesh(parent, _lamp_mesh(), lamps, false, rng)
 
 
-## A row of tall buildings all along the outer sidewalk, facing the avenues,
-## with rows of windows, and some antennas and water tanks on the roofs.
+## A row of buildings all along the outer sidewalk, facing the avenues: low
+## brick ones and tall offices (Meshy models), with newsstands and phone booths
+## on the sidewalk.
 static func _build_near_buildings(parent: Node3D, course: SaoPauloCircuit, rng: RandomNumberGenerator) -> void:
-	var st := MeshKit.begin()
+	var placed := {}
+	var stands: Array[Transform3D] = []
+	var booths: Array[Transform3D] = []
 	var d := 0.0
 	while d < course.length:
 		var width := rng.randf_range(14.0, 26.0)
 		var i := course.index_at(d + width * 0.5)
-		var height := rng.randf_range(22.0, 95.0)
 		var depth := rng.randf_range(16.0, 26.0)
-		var yaw := course.heading_at(i)
-		var front := _v3(course.edge(i, BUILDINGS_AT), 0.0)
 		var out := _outward(course, i)
-		var color: Color = BUILDING_COLORS[rng.randi_range(0, BUILDING_COLORS.size() - 1)]
-		_building(st, front, out, yaw, Vector3(depth, height, width), color, rng)
+		var front := _v3(course.edge(i, BUILDINGS_AT), 0.0)
+		# Brick buildings are low, offices tall.
+		var brick := rng.randf() < 0.4
+		var height := rng.randf_range(16.0, 30.0) if brick else rng.randf_range(35.0, 95.0)
+		var color: Color = BRICK_COLORS[rng.randi_range(0, BRICK_COLORS.size() - 1)] if brick \
+				else BUILDING_COLORS[rng.randi_range(0, 3)]
+		var key := "%s|%s" % ["building_brick" if brick else "building_office", color.to_html()]
+		if not placed.has(key):
+			placed[key] = [] as Array[Transform3D]
+		# The model is 1 m on each side, stretched by the transform; its front
+		# (+Z) faces the avenue.
+		var basis := Basis(Vector3.UP, atan2(-out.x, -out.z)).scaled(Vector3(width, height, depth))
+		(placed[key] as Array[Transform3D]).append(Transform3D(basis, front + out * depth * 0.5))
+		# Now and then a newsstand or a phone booth on the sidewalk in front.
+		var yaw := atan2(-out.x, -out.z)
+		var roll := rng.randf()
+		if roll < 0.18:
+			stands.append(IslandScenery._placed(course.edge(i, -12.3), 0.15, yaw, 1.0))
+		elif roll < 0.3:
+			booths.append(IslandScenery._placed(course.edge(i, -10.6), 0.15, yaw, 1.0))
 		d += width + rng.randf_range(0.5, 3.0)
-	IslandScenery._add_mesh(parent, st.commit(), MeshKit.vertex_color_material(), true)
-
-
-## One building: `front` is the middle of its face towards the avenue, `out`
-## points away from the avenue, size = (depth, height, width).
-static func _building(st: SurfaceTool, front: Vector3, out: Vector3, yaw: float, size: Vector3, color: Color,
-		rng: RandomNumberGenerator) -> void:
-	var basis := Basis(Vector3.UP, yaw)
-	var center := front + out * size.x * 0.5
-	var box := BoxMesh.new()
-	box.size = size
-	MeshKit.add(st, box, Transform3D(basis, center + Vector3.UP * size.y * 0.5), color)
-	# A ground floor of shops (darker glass) and window rows every 3 m.
-	var face := front - out * 0.06
-	var shop := BoxMesh.new()
-	shop.size = Vector3(0.1, 3.0, size.z - 1.0)
-	MeshKit.add(st, shop, Transform3D(basis, face + Vector3.UP * 1.8), Color("2b3138"))
-	var floors := int((size.y - 6.0) / 3.0)
-	for f in floors:
-		var band := BoxMesh.new()
-		band.size = Vector3(0.1, 1.3, size.z - 2.0)
-		MeshKit.add(st, band, Transform3D(basis, face + Vector3.UP * (5.5 + f * 3.0)), WINDOW)
-	var roof := center + Vector3.UP * size.y
-	match rng.randi_range(0, 3):
-		0:
-			# Red and white antenna mast.
-			for k in 6:
-				MeshKit.add(st, MeshKit.cylinder(0.25, 0.2, 2.5, 6), _at(roof + Vector3.UP * (1.25 + k * 2.5)),
-						Color("d52b1e") if k % 2 == 0 else Color("f2f2f2"))
-		1:
-			var tank := BoxMesh.new()
-			tank.size = Vector3(5.0, 3.0, 5.0)
-			MeshKit.add(st, tank, Transform3D(basis, roof + Vector3.UP * 1.5), color.darkened(0.15))
+	for key: String in placed:
+		var parts := key.split("|")
+		var top := Color(parts[1])
+		IslandScenery._multimesh(parent, ModelKit.mesh(MODELS + parts[0] + ".glb", 1.0, top.darkened(0.4), top,
+				Vector2.ONE), placed[key], false, rng)
+	IslandScenery._multimesh(parent, ModelKit.mesh(MODELS + "newsstand.glb", 3.2, Color("2e6b3f"),
+			Color("3f8a52")), stands, false, rng)
+	IslandScenery._multimesh(parent, ModelKit.mesh(MODELS + "phone_booth.glb", 2.4, Color("4a4e54"),
+			Color("f2a51a")), booths, false, rng)
 
 
 ## Unit vector away from the avenue (towards the outside of the oval) at sample i.

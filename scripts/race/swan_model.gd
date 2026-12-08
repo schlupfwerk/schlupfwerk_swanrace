@@ -600,7 +600,6 @@ func _build_face_items() -> void:
 ## Footwear: one pair at a time. Relative to the knee, the ground is y = -0.43.
 func _build_footwear() -> void:
 	var white := _toon(Color("f4f4f4"))
-	var dark_sole := _toon(Color("3b2a1e"))
 	var wood_dark := _toon(WOOD.darkened(0.3))
 	for knee in _knees:
 		# Knee socks: up the whole shin to the knee, with a white stripe at the top.
@@ -611,30 +610,11 @@ func _build_footwear() -> void:
 				Vector3.ONE, white))
 		_sock_feet.append(_wear("socks", _sphere(knee, 0.5, Vector3(0.2, 0.1, 0.34),
 				Vector3(0, -0.395, -0.1), socks, Vector3.ZERO, 12, 6)))
-		# Sneakers: chunky rounded shoe, white sole and laces.
-		_wear("sneakers", _add(knee, _shoe(0.1, 0.38), Vector3(0, -0.37, -0.08),
-				Vector3(1.1, 1.0, 0.75), _item("sneakers"), Vector3(PI / 2, 0, 0)))
-		_wear("sneakers", _add(knee, _box(Vector3(0.23, 0.04, 0.38)), Vector3(0, -0.43, -0.08),
-				Vector3.ONE, white))
-		_wear("sneakers", _add(knee, _box(Vector3(0.1, 0.02, 0.12)), Vector3(0, -0.295, -0.15),
-				Vector3.ONE, white))
-		# Boots: rounded foot plus a short shaft around the ankle.
-		var boots := _item("boots")
-		_wear("boots", _add(knee, _shoe(0.1, 0.36), Vector3(0, -0.37, -0.07),
-				Vector3(1.05, 1.0, 0.75), boots, Vector3(PI / 2, 0, 0)))
-		# A short shaft, so socks show above it.
-		_wear("boots", _add(knee, _cylinder(0.08, 0.085, 0.16, 12), Vector3(0, -0.29, 0.0),
-				Vector3.ONE, boots))
-		_wear("boots", _add(knee, _box(Vector3(0.22, 0.04, 0.36)), Vector3(0, -0.43, -0.07),
-				Vector3.ONE, dark_sole))
-		# Shoes: low and sleek, with a small heel.
-		var shoes := _item("shoes")
-		_wear("shoes", _add(knee, _shoe(0.085, 0.36), Vector3(0, -0.38, -0.08),
-				Vector3(1.05, 1.0, 0.6), shoes, Vector3(PI / 2, 0, 0)))
-		_wear("shoes", _add(knee, _box(Vector3(0.18, 0.025, 0.34)), Vector3(0, -0.425, -0.08),
-				Vector3.ONE, dark_sole))
-		_wear("shoes", _add(knee, _box(Vector3(0.12, 0.05, 0.07)), Vector3(0, -0.42, 0.06),
-				Vector3.ONE, dark_sole))
+		# Sneakers, boots and shoes: Meshy models (AccessoryMesh), standing on
+		# the ground under the foot, the toe forward.
+		for id: String in ["sneakers", "boots", "shoes"]:
+			var mesh: Mesh = AccessoryMesh.get_mesh(id, Vector3(0.24, 0.0, 0.44)).main
+			_wear(id, _add(knee, mesh, Vector3(0, -0.43, -0.09), Vector3.ONE, _item(id)))
 		# Japanese sandals (geta): colored wooden board on two teeth, dark thong.
 		var geta := _item("flip_flops")
 		_wear("flip_flops", _add(knee, _box(Vector3(0.24, 0.04, 0.42)), Vector3(0, -0.37, -0.08),
@@ -654,25 +634,18 @@ func _build_footwear() -> void:
 ## feathers, so nothing sinks into the body.
 func _build_back_items() -> void:
 	var strap_dark := _toon(Color("3a2a22"))
-	var on_back := Vector3(-0.55, 0, 0)
-	# Backpack: rounded pack, flap, pocket and shoulder straps.
+	# Backpack (a Meshy model): standing up on the back, its pocket towards
+	# the tail, with shoulder straps around the body.
 	var pack := _item("backpack")
-	_wear("backpack", _sphere(_body_pivot, 0.5, Vector3(0.6, 0.58, 0.32), Vector3(0, 0.52, 0.44),
-			pack, on_back))
-	_wear("backpack", _sphere(_body_pivot, 0.5, Vector3(0.56, 0.18, 0.3), Vector3(0, 0.72, 0.36),
-			pack, on_back))
-	_wear("backpack", _add(_body_pivot, _box(Vector3(0.3, 0.16, 0.08)), Vector3(0, 0.42, 0.62),
-			Vector3.ONE, strap_dark, on_back))
+	var middle := Vector3(0.5, 0.5, 0.5)
+	_wear("backpack", _add(_body_pivot, AccessoryMesh.get_mesh("backpack", Vector3(0.6, 0, 0), middle).main,
+			Vector3(0, 0.52, 0.4), Vector3.ONE, pack, Vector3(0.55, PI, 0)))
 	for side in [-1.0, 1.0]:
 		_wear("backpack", _add(_body_pivot, _torus(0.22, 0.26), Vector3(0.24 * side, 0.3, 0.0),
 				Vector3(0.5, 1.3, 1.6), strap_dark, Vector3(0, 0, PI / 2))).set_meta("strap", true)
-	# Shoulder bag: carried on the back.
-	var bag := _item("bag")
-	# Lies flat on the back (not standing up), with a flap over the top.
-	_wear("bag", _sphere(_body_pivot, 0.5, Vector3(0.56, 0.34, 0.22), Vector3(0, 0.39, 0.46),
-			bag, Vector3(-1.35, 0, 0)))
-	_wear("bag", _sphere(_body_pivot, 0.5, Vector3(0.6, 0.1, 0.36), Vector3(0, 0.47, 0.42),
-			bag, Vector3(-0.2, 0, 0)))
+	# Shoulder bag (a Meshy model): lying flat on the back.
+	_wear("bag", _add(_body_pivot, AccessoryMesh.get_mesh("bag", Vector3(0.58, 0, 0), middle).main,
+			Vector3(0, 0.42, 0.44), Vector3.ONE, _item("bag"), Vector3(1.4, 0, 0)))
 	# Superhero cape: tied at the shoulders, lies over the back and flies out
 	# behind with speed (cape.gdshader).
 	var cape := _item("cape")

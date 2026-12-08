@@ -141,15 +141,10 @@ static func _build_houses(parent: Node3D, course: TokyoCircuit, room: PackedVect
 
 # --- Trees, lanterns -------------------------------------------------------------
 
+## A cherry tree in bloom: a Meshy model (ModelKit, ADR 0025), about as
+## light as the old one built in code (some 500 triangles).
 static func _cherry_mesh(blossom: Color) -> Mesh:
-	var st := MeshKit.begin()
-	RioScenery._bar(st, Vector3.ZERO, Vector3(0.3, 2.2, 0.1), 0.2, Color("4a3428"))
-	RioScenery._bar(st, Vector3(0.3, 2.2, 0.1), Vector3(-0.8, 3.4, 0.3), 0.12, Color("4a3428"))
-	RioScenery._bar(st, Vector3(0.3, 2.2, 0.1), Vector3(1.3, 3.3, -0.2), 0.12, Color("4a3428"))
-	for spot: Vector3 in [Vector3(-0.9, 3.8, 0.3), Vector3(1.3, 3.7, -0.2), Vector3(0.2, 4.3, 0.0),
-			Vector3(0.4, 3.6, 1.0), Vector3(-0.2, 3.7, -1.0)]:
-		MeshKit.add(st, MeshKit.sphere(1.3, 9, 5), _at(spot, Vector3(1.0, 0.75, 1.0)), blossom)
-	return MeshKit.finish(st)
+	return ModelKit.mesh("res://assets/models/tokyo/cherry_tree.glb", 4.8, Color("4a3428"), blossom)
 
 
 ## A stone lantern (tōrō), 2 m tall (Meshy model, ModelKit), its windows lit:
@@ -292,23 +287,17 @@ static func _build_far(parent: Node3D, course: TokyoCircuit, rng: RandomNumberGe
 		var size := Vector3(rng.randf_range(20.0, 40.0), height, rng.randf_range(20.0, 40.0))
 		var tone: Color = [Color("8fa3b8"), Color("a9b4bf"), Color("7d8ea3"), Color("c4ccd4")][n % 4]
 		_box(st, size, Vector3(spot.x, height * 0.5, spot.y), tone)
-	# The pagoda: just outside the houses, by the first curve.
+	IslandScenery._add_mesh(parent, st.commit(), MeshKit.vertex_color_material(), false)
+	# The pagoda (a Meshy model): just outside the houses, by the first curve.
 	var at := course.length * 0.12
 	var i := course.index_at(at)
 	var side := 1.0 if course.turn_at(i) < 0.0 else -1.0
 	var edge := course.right_edge(i) if side > 0.0 else -course.left_edge(i)
 	var p := course.edge(i, (edge + 28.0) * side)
-	var base := Vector3(p.x, course.ground_height_at(at, (edge + 28.0) * side) - 0.3, p.y)
-	var y := 0.0
-	for level in 5:
-		var w := 8.0 - level * 1.1
-		_box(st, Vector3(w, 3.0, w), base + Vector3.UP * (y + 1.5), VERMILION.darkened(0.15))
-		_box(st, Vector3(w + 3.4, 0.4, w + 3.4), base + Vector3.UP * (y + 3.2), ROOF)
-		MeshKit.add(st, MeshKit.cylinder((w + 3.4) * 0.72, (w - 0.5) * 0.6, 0.7, 4),
-				Transform3D(Basis(Vector3.UP, PI / 4), base + Vector3.UP * (y + 3.7)), ROOF)
-		y += 3.9
-	MeshKit.add(st, MeshKit.cylinder(0.2, 0.08, 6.0, 6), _at(base + Vector3.UP * (y + 3.0)), Color("c9a34a"))
-	IslandScenery._add_mesh(parent, st.commit(), MeshKit.vertex_color_material(), false)
+	var pagoda: Array[Transform3D] = [IslandScenery._placed(p, course.ground_height_at(at, (edge + 28.0) * side) - 0.3,
+			rng.randf() * TAU, 1.0)]
+	IslandScenery._multimesh(parent, ModelKit.mesh("res://assets/models/tokyo/pagoda.glb", 24.0, ROOF,
+			VERMILION.darkened(0.15)), pagoda, false, rng, false)
 
 
 # --- Obstacles -------------------------------------------------------------------

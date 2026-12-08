@@ -534,7 +534,15 @@ static func _multimesh(parent: Node3D, mesh: Mesh, transforms: Array[Transform3D
 	instance.multimesh = mm
 	# Textured models (ModelKit.textured) keep their own material.
 	if mesh.surface_get_material(0) == null:
-		instance.material_override = MeshKit.vertex_color_material()
+		var mat := MeshKit.vertex_color_material()
+		# Trees and props right at the camera (it swings out in a curve) fade
+		# away instead of filling the screen. Not in lite mode: the dither costs
+		# a little on every pixel.
+		if not Settings.lite():
+			mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			mat.distance_fade_min_distance = 0.8
+			mat.distance_fade_max_distance = 2.4
+		instance.material_override = mat
 	if not shadows:
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	instance.add_to_group("scenery_detail")

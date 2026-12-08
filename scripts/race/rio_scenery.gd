@@ -27,8 +27,10 @@ const BIKE_LANE := Color("b5473a")
 const LANE_LINE := Color("f4f1ea")
 const FROND_GREENS := [Color("3f8a35"), Color("4a9a3c"), Color("357a2e"), Color("5aa043")]
 const DRY_FROND := Color("a08048")
-const BUILDING_COLORS := [Color("f2efe6"), Color("e9dcc4"), Color("f0d9b5"), Color("d9e4e6"),
-		Color("efe2d0"), Color("e6cfc2"), Color("dfe7d6")]
+## Two colors per building model, in the order of BUILDING_MODELS.
+const BUILDING_COLORS := [Color("f2efe6"), Color("f0d9b5"), Color("d9e4e6"), Color("efe2d0"),
+		Color("e6cfc2"), Color("dfe7d6")]
+const BUILDING_MODELS := ["building_balconies", "building_modernist", "building_hotel"]
 const UMBRELLA_COLORS := [Color("e8412c"), Color("ffd23f"), Color("2a9df4"), Color("3fbf6a"),
 		Color("ff8a2a"), Color("f2f2f2")]
 const SHIRTS := [Color("e8412c"), Color("ffd23f"), Color("2a9df4"), Color("3fbf6a"),
@@ -213,35 +215,36 @@ static func _wave_texture() -> ImageTexture:
 
 # --- City -----------------------------------------------------------------------
 
-## A row of apartment buildings facing the sea, with rows of windows and balconies.
+## A row of apartment buildings facing the sea: Meshy models (ModelKit, ADR
+## 0025), each in two of the beach colors, with a darker ground floor.
 static func _build_buildings(parent: Node3D, course: RioCourse, rng: RandomNumberGenerator) -> void:
-	var st := MeshKit.begin()
+	var placed := {}
 	var d := -40.0
-	var window := Color("3a4a5a")
 	while d < course.length + 40.0:
 		var width := rng.randf_range(16.0, 24.0)
 		var at := clampf(d + width * 0.5, 0.0, course.length)
 		var i := course.index_at(at)
 		var height := rng.randf_range(24.0, 48.0)
 		var depth := 16.0
-		var yaw := course.heading_at(i)
-		# Box axes (yaw = heading): z along the beach, x across (+ = sea side).
+		var model: String = BUILDING_MODELS[rng.randi_range(0, BUILDING_MODELS.size() - 1)]
+		var color: Color = BUILDING_COLORS[rng.randi_range(0, 1) + BUILDING_MODELS.find(model) * 2]
+		var key := "%s|%s" % [model, color.to_html()]
+		if not placed.has(key):
+			placed[key] = [] as Array[Transform3D]
+		# The model's front (+Z) faces the sea; its size is 1 x 1 x 1 m here,
+		# stretched to the building by the transform.
+		var land := _toward_land(course, i)
 		var front := _v3(course.edge(i, BUILDINGS_AT), RioCourse.GROUND)
-		var center := front + _toward_land(course, i) * depth * 0.5
-		var color: Color = BUILDING_COLORS[rng.randi_range(0, BUILDING_COLORS.size() - 1)]
-		var box := BoxMesh.new()
-		box.size = Vector3(depth, height, width)
-		MeshKit.add(st, box, Transform3D(Basis(Vector3.UP, yaw), center + Vector3.UP * height * 0.5), color)
-		# Window rows on the side facing the beach, every floor (3 m).
-		var face := front + _toward_land(course, i) * -0.06
-		var floors := int((height - 4.0) / 3.0)
-		for f in floors:
-			var band := BoxMesh.new()
-			band.size = Vector3(0.1, 1.2, width - 2.0)
-			MeshKit.add(st, band, Transform3D(Basis(Vector3.UP, yaw), face + Vector3.UP * (4.5 + f * 3.0)),
-					window)
+		var center := front + land * depth * 0.5
+		var basis := Basis(Vector3.UP, atan2(-land.x, -land.z)).scaled(Vector3(width, height, depth))
+		(placed[key] as Array[Transform3D]).append(Transform3D(basis, center))
 		d += width + rng.randf_range(1.0, 4.0)
-	IslandScenery._add_mesh(parent, st.commit(), MeshKit.vertex_color_material(), true)
+	for key: String in placed:
+		var parts := key.split("|")
+		var top := Color(parts[1])
+		var mesh := ModelKit.mesh("res://assets/models/rio/%s.glb" % parts[0], 1.0, top.darkened(0.35), top,
+				Vector2.ONE)
+		IslandScenery._multimesh(parent, mesh, placed[key], false, rng)
 
 
 ## Unit vector from the beach towards the city at sample i (the left side).
@@ -378,15 +381,17 @@ static func _build_beach(parent: Node3D, course: RioCourse, rng: RandomNumberGen
 	for color: Color in umbrellas:
 		IslandScenery._multimesh(parent, _umbrella_mesh(color), umbrellas[color], false, rng)
 
-	var st := MeshKit.begin()
-	# Kiosks: a round counter with a striped roof, every ~150 m.
+	# Kiosks (a Meshy model): a round counter under a white roof, every ~150 m.
+	var kiosks: Array[Transform3D] = []
 	d = 70.0
 	while d < course.length:
 		var i := course.index_at(d)
-		var base := _v3(course.edge(i, RioCourse.RIGHT + 6.5), RioCourse.GROUND)
-		MeshKit.add(st, MeshKit.cylinder(1.8, 1.8, 2.4, 10), _at(base + Vector3.UP * 1.2), Color("2e7d4f"))
-		MeshKit.add(st, MeshKit.cylinder(3.2, 0.2, 1.4, 10), _at(base + Vector3.UP * 3.3), Color("f2f2f2"))
+		kiosks.append(IslandScenery._placed(course.edge(i, RioCourse.RIGHT + 6.5), RioCourse.GROUND,
+				rng.randf() * TAU, 1.0))
 		d += rng.randf_range(130.0, 170.0)
+	IslandScenery._multimesh(parent, ModelKit.mesh("res://assets/models/rio/beach_kiosk.glb", 3.8,
+			Color("2e7d4f"), Color("f2f2f2")), kiosks, false, rng)
+	var st := MeshKit.begin()
 	# Volleyball nets: two posts and a net.
 	d = 160.0
 	while d < course.length:

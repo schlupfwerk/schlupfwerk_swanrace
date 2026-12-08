@@ -14,6 +14,14 @@ const HONK_GAP := 0.24
 ## its heading) honks back at the player's horn.
 const HONK_BACK_RANGE := 20.0
 const HONK_BACK_CONE := 0.6
+## A swan closer than this to the camera (one passing it) is hidden: it would
+## fill the screen from the inside.
+const NEAR_CAMERA := 2.0
+## Name labels closer than this to the camera are hidden (they would be huge).
+const LABEL_NEAR := 4.0
+
+## The frame whose name labels were already laid out (one swan does it for all).
+static var _labels_frame := -1
 const TICK := 1.0 / 60.0
 ## Seconds without control after bumping into the forest.
 const STUN_TIME := 2.5
@@ -219,6 +227,51 @@ func _process(delta: float) -> void:
 	model.animate(delta, motor.speed_ratio(), intent.steer, intent.accel,
 			intent.brake if motor.braking else 0.0,
 			motor.on_ground)
+	_update_view()
+
+
+func _update_view() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	# Measured to the body and to the head, high on the long neck.
+	var eye := cam.global_position
+	model.visible = minf(eye.distance_to(global_position + Vector3.UP), eye.distance_to(
+			global_position + Vector3.UP * 2.3)) > NEAR_CAMERA
+	var frame := Engine.get_process_frames()
+	if _labels_frame != frame:
+		_labels_frame = frame
+		_layout_labels(get_tree(), cam)
+
+
+## Shows the name labels that fit: the nearest first, and a label that would
+## cover one already shown (swans in a bunch far ahead) stays hidden.
+static func _layout_labels(tree: SceneTree, cam: Camera3D) -> void:
+	var from := cam.global_position
+	var swans: Array[Node] = tree.get_nodes_in_group(GROUP)
+	swans.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return from.distance_squared_to(a.global_position) < from.distance_squared_to(b.global_position))
+	var view := cam.get_viewport().get_visible_rect().size
+	var tan_half := tan(deg_to_rad(cam.fov) * 0.5)
+	var taken: Array[Rect2] = []
+	for swan: Swan in swans:
+		var label := swan._name_label
+		var at := label.global_position
+		var distance := from.distance_to(at)
+		var shown := swan.is_visible_in_tree() and label.text != "" and distance > LABEL_NEAR \
+				and not cam.is_position_behind(at)
+		if shown:
+			# The label's size on screen, from its size in meters.
+			var to_pixels := view.y / (2.0 * tan_half * distance)
+			var size := Vector2(label.text.length() * 0.55, 1.2) * label.font_size * label.pixel_size * to_pixels
+			var rect := Rect2(cam.unproject_position(at) - size * 0.5, size)
+			for other in taken:
+				if other.intersects(rect):
+					shown = false
+					break
+			if shown:
+				taken.append(rect)
+		label.visible = shown
 
 
 func is_stunned() -> bool:

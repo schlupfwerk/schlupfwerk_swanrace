@@ -271,64 +271,14 @@ static func _build_park(parent: Node3D, course: ParisCircuit, rng: RandomNumberG
 
 
 ## The Eiffel Tower in the middle of the park (about 150 m, scaled down to
-## fit): four legs leaning in with arches between them, two platforms, and the
-## tall spire with the antenna. Cross bracing gives the iron-lattice look.
+## fit): a Meshy model (ModelKit, ADR 0025).
 static func _build_tower(parent: Node3D, course: ParisCircuit) -> void:
-	var st := MeshKit.begin()
 	var c := _center(course)
-	var base := Vector3(c.x, _y(), c.y)
-	var levels := [
-		# [height, half-width of the square of the legs]
-		[0.0, 26.0], [34.0, 13.0], [70.0, 6.5], [128.0, 1.6], [150.0, 0.5],
-	]
-	for l in levels.size() - 1:
-		var h0: float = levels[l][0]
-		var h1: float = levels[l + 1][0]
-		var w0: float = levels[l][1]
-		var w1: float = levels[l + 1][1]
-		for sx: float in [-1.0, 1.0]:
-			for sz: float in [-1.0, 1.0]:
-				var a := base + Vector3(sx * w0, h0, sz * w0)
-				var b := base + Vector3(sx * w1, h1, sz * w1)
-				RioScenery._bar(st, a, b, maxf(2.2 - l * 0.6, 0.35), TOWER)
-		# Cross bracing on the four faces.
-		var steps := 4 if l < 2 else 6
-		for k in steps:
-			var u0 := float(k) / steps
-			var u1 := float(k + 1) / steps
-			var hh0 := lerpf(h0, h1, u0)
-			var hh1 := lerpf(h0, h1, u1)
-			var ww0 := lerpf(w0, w1, u0)
-			var ww1 := lerpf(w0, w1, u1)
-			for face in 4:
-				var axis := Vector3(1, 0, 0) if face < 2 else Vector3(0, 0, 1)
-				var normal := Vector3(0, 0, 1) if face < 2 else Vector3(1, 0, 0)
-				var s := 1.0 if face % 2 == 0 else -1.0
-				var p0 := base + normal * s * ww0 + axis * -ww0 + Vector3.UP * hh0
-				var p1 := base + normal * s * ww1 + axis * ww1 + Vector3.UP * hh1
-				var p2 := base + normal * s * ww0 + axis * ww0 + Vector3.UP * hh0
-				var p3 := base + normal * s * ww1 + axis * -ww1 + Vector3.UP * hh1
-				RioScenery._bar(st, p0, p1, 0.25, TOWER.darkened(0.1))
-				RioScenery._bar(st, p2, p3, 0.25, TOWER.darkened(0.1))
-	# Platforms.
-	_box(st, Vector3(32.0, 3.0, 32.0), base + Vector3.UP * 34.0, TOWER.darkened(0.15))
-	_box(st, Vector3(16.0, 2.4, 16.0), base + Vector3.UP * 70.0, TOWER.darkened(0.15))
-	_box(st, Vector3(4.0, 4.0, 4.0), base + Vector3.UP * 128.0, TOWER.darkened(0.15))
-	RioScenery._bar(st, base + Vector3.UP * 128.0, base + Vector3.UP * 158.0, 0.25, Color("d8d8d8"))
-	# Arches between the legs at the base.
-	for face in 4:
-		var axis := Vector3(1, 0, 0) if face < 2 else Vector3(0, 0, 1)
-		var normal := Vector3(0, 0, 1) if face < 2 else Vector3(1, 0, 0)
-		var s := 1.0 if face % 2 == 0 else -1.0
-		var segments := 10
-		for k in segments:
-			var a0 := PI * k / segments
-			var a1 := PI * (k + 1) / segments
-			var r := 17.0
-			var p0 := base + normal * s * 21.0 + axis * (-cos(a0) * r) + Vector3.UP * (10.0 + sin(a0) * 14.0)
-			var p1 := base + normal * s * 21.0 + axis * (-cos(a1) * r) + Vector3.UP * (10.0 + sin(a1) * 14.0)
-			RioScenery._bar(st, p0, p1, 0.6, TOWER)
-	IslandScenery._add_mesh(parent, st.commit(), MeshKit.vertex_color_material(), true)
+	var tower := MeshInstance3D.new()
+	tower.mesh = ModelKit.mesh("res://assets/models/paris/eiffel_tower.glb", 155.0, TOWER.darkened(0.15), TOWER)
+	tower.material_override = MeshKit.vertex_color_material()
+	tower.position = Vector3(c.x, _y() - 0.5, c.y)
+	parent.add_child(tower)
 
 
 static func _box(st: SurfaceTool, size: Vector3, center: Vector3, color: Color) -> void:
