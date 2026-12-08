@@ -18,7 +18,8 @@ enum WindowMode { WINDOWED, FULLSCREEN, EXCLUSIVE }
 enum VSync { OFF, ON, ADAPTIVE }
 
 const SAVE_PATH := "user://settings.cfg"
-const SAVE_VERSION := 3
+## 4: version 1.2, which puts phones on ULTRA_LOW once (see load_settings).
+const SAVE_VERSION := 4
 ## Read by Godot at startup (application/config/project_settings_override):
 ## holds the renderer when it is not the default.
 const OVERRIDE_PATH := "user://override.cfg"
@@ -117,6 +118,8 @@ var _renderer_tried := false
 var restarting := false
 var _fps_label := Label.new()
 var _fps_timer := 0.0
+## load_settings moved an older save to this version's defaults: save it now.
+var _upgraded := false
 var _sound_toast := Label.new()
 var _sound_toast_tween: Tween
 
@@ -126,6 +129,8 @@ func _ready() -> void:
 	_set_platform_defaults()
 	if FileAccess.file_exists(SAVE_PATH):
 		load_settings()
+		if _upgraded:
+			save_settings()
 	else:
 		# First run: the graphics preset fits this device (HardwareTier); saved
 		# now, so later the player's own choice always wins.
@@ -632,6 +637,12 @@ func load_settings() -> void:
 	# HardwareTier on weak phones. Those move to ULTRA_LOW (and OpenGL).
 	if version < 3 and quality == Quality.LOW and _hardware().fits == Quality.ULTRA_LOW:
 		quality = Quality.ULTRA_LOW
+	# First run of version 1.2 on a phone: start on ULTRA_LOW (and OpenGL) like
+	# a new install, whatever was saved before (owner's call, 2026-12-08). The
+	# file is saved right away, so the player's choice wins from then on.
+	if version < 4 and OS.has_feature("mobile") and not OS.has_feature("emulator"):
+		quality = Quality.ULTRA_LOW
+		_upgraded = true
 	render_scale = _pick(cfg.get_value("video", "render_scale", render_scale), RENDER_SCALES, 1.0)
 	msaa = _pick(cfg.get_value("video", "msaa", msaa), MSAA_LEVELS, 0)
 	smoothing = clampi(cfg.get_value("video", "smoothing", smoothing), 0, 2) as Smoothing

@@ -236,7 +236,9 @@ Salvas só no aparelho, **nunca sincronizadas** (dependem do hardware). Tela em
   dele). "Restaurar padrão" volta ao detectado. PC: Baixa (integrada fraca, software), Média (integrada boa,
   Steam Deck), Alta (dedicada, Apple M), Ultra (dedicada forte, 16 GB, 8 núcleos; notebook só xx80/xx90).
   **Celular: sempre começa em Ultra baixa** (decisão do dono, 2026-12-07; o emulador fica no que
-  detecta); o jogador sobe se quiser. O que a GPU aguenta ainda é calculado (log e saves antigos):
+  detecta); o jogador sobe se quiser. **Ao abrir a 1.2 pela primeira vez** (save de versão < 4), o
+  celular também vai para Ultra baixa, ignorando a qualidade salva (decisão do dono, 2026-12-08); o
+  arquivo é gravado na hora, então depois vale a escolha do jogador. O que a GPU aguenta ainda é calculado (log e saves antigos):
   no máximo Média (o S23 roda 40–70 FPS nela), Baixa em aparelho intermediário, Ultra baixa em GPU
   fraca (Mali-G31/G51/G52/G71/G72, Adreno abaixo de 615, PowerVR, menos de 4 GB ou menos de 6
   núcleos). Um save antigo em Baixa num aparelho fraco passa para Ultra baixa.
