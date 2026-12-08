@@ -98,8 +98,17 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_RELEASE_USER="swan-race"
           mkdir -p builds/android
           "$GODOT_BIN" --headless --path . --export-release "Android" builds/android/SwanRace.apk
-          "$GODOT_BIN" --headless --path . --install-android-build-template \
-            --export-release "Android Produção" builds/android/swan_race.aab
+          # The AAB uses the Gradle build: install its template by hand (what
+          # --install-android-build-template does) so R8 can be turned on in it
+          # before the export (dist/android/enable_r8.sh).
+          template="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable/android_source.zip"
+          rm -rf android
+          mkdir -p android/build
+          unzip -q "$template" -d android/build
+          printf '%s\n' "${GODOT_VERSION}.stable" > android/.build_version
+          touch android/build/.gdignore
+          dist/android/enable_r8.sh android/build
+          "$GODOT_BIN" --headless --path . --export-release "Android Produção" builds/android/swan_race.aab
           test -s builds/android/SwanRace.apk
           test -s builds/android/swan_race.aab
 
@@ -126,6 +135,10 @@ jobs:
           tar -czf "$pkg/linux/SwanRace-${VERSION}-linux-x64.tar.gz" -C builds/linux .
           cp builds/android/SwanRace.apk "$pkg/android/SwanRace-${VERSION}.apk"
           cp builds/android/swan_race.aab "$pkg/android/SwanRace-${VERSION}.aab"
+          # R8's mapping file, for the Play Console's "deobfuscation file" (names
+          # are kept, -dontobfuscate, but it still lists what R8 removed).
+          cp android/build/build/outputs/mapping/standardRelease/mapping.txt \
+            "$pkg/android/SwanRace-${VERSION}-mapping.txt"
 
           info=$(printf "Swan Race %s\nCommit: %s\nBuilt: %s\n" "$VERSION" "$GITHUB_SHA" "$(date '+%Y-%m-%d %H:%M %Z')")
           mkdir -p "$ARTIFACTS_DIR/ios"
