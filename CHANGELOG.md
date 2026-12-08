@@ -5,6 +5,12 @@ All notable changes to Swan Race. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-08
+
+Released as build 118.
+
+More Meshy scenery, a lighter Android bundle, and phones start 1.2 on Ultra low.
+
 ### Changed
 
 - New scenery models (Meshy): boulders, cardón cacti, llamas and adobe houses along the Andes road;
@@ -180,6 +186,7 @@ Released as build 101.
 - Deploy share organised as one folder per platform and per build. (#30)
 - The build mounts the deploy share again when its session has gone stale. (#36)
 
+[1.2.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...v1.2.0
 [1.1.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.0.2...v1.1.0

@@ -42,7 +42,7 @@ whatever you use.
 
 ## Status
 
-🐣 **Version 1.2.0**: playable on Android (Google Play), Windows and Linux; iOS waiting for the App Store. We are still testing the
+🐣 **Version 1.2.1**: playable on Android (Google Play), Windows and Linux; iOS waiting for the App Store. We are still testing the
 first versions. Twelve maps (the
 Desert Island with ramps, Swiss Alps, Rio Seafront, Sidereal Circuit, São Paulo, German Forest, Tokyo,
 Great Wall of China, the Andes, Egypt, the Colosseum of Rome and Paris), each with its own cheerful music,
