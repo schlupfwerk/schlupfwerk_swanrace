@@ -1,6 +1,7 @@
 # Builds every platform on each push to main, on the self-hosted Mac mini build
 # machine, and drops the artifacts in the shared deploy folder of the home LAN,
-# one folder per platform and one subfolder per build (artefatos/<platform>/<version>-build<N>/).
+# under this game's folder, one folder per platform and one subfolder per build
+# (artefatos/SwanRace/<platform>/<version>-build<N>/; other games have their own folders).
 # Then it removes everything the build left on the machine.
 #
 # Runs only on push to main (and by hand from the Actions tab). Never add
@@ -12,7 +13,8 @@
 #   JAVA_HOME          JDK 17 (Godot's Gradle build does not run on newer JDKs)
 #   ANDROID_HOME       Android SDK
 #   SWANRACE_KEYSTORE  Android release keystore (alias swan-race)
-#   ARTIFACTS_DIR      shared deploy folder (SMB share mounted on the Mac)
+#   ARTIFACTS_DIR      shared deploy folder (SMB share mounted on the Mac), shared by every
+#                      game; the builds go in its GAME_DIR subfolder
 # The keystore password is read from the login Keychain
 # (service swanrace-android-keystore), never stored in the repository.
 
@@ -36,6 +38,8 @@ env:
   SHARE_URL: "smb://mac@192.168.15.34/Shared"
   # Builds kept per platform on the deploy share.
   KEEP_BUILDS: "5"
+  # This game's folder inside ARTIFACTS_DIR.
+  GAME_DIR: "SwanRace"
 
 jobs:
   build:
@@ -68,7 +72,7 @@ jobs:
             fi
             osascript -e "mount volume \"$SHARE_URL\""
           fi
-          mkdir -p "$ARTIFACTS_DIR"
+          mkdir -p "$ARTIFACTS_DIR/$GAME_DIR"
 
       - name: Version
         run: |
@@ -141,14 +145,15 @@ jobs:
             "$pkg/android/SwanRace-${VERSION}-mapping.txt"
 
           info=$(printf "Swan Race %s\nCommit: %s\nBuilt: %s\n" "$VERSION" "$GITHUB_SHA" "$(date '+%Y-%m-%d %H:%M %Z')")
-          mkdir -p "$ARTIFACTS_DIR/ios"
+          out="$ARTIFACTS_DIR/$GAME_DIR"
+          mkdir -p "$out/ios"
           for platform in windows linux android; do
             src="$pkg/$platform"
             echo "$info" > "$src/BUILD.txt"
             (cd "$src" && shasum -a 256 SwanRace-* > SHA256SUMS.txt)
-            dest="$ARTIFACTS_DIR/$platform/${VERSION}"
+            dest="$out/$platform/${VERSION}"
             # Copy under a temporary name first so a half-copied build never looks finished.
-            mkdir -p "$ARTIFACTS_DIR/$platform"
+            mkdir -p "$out/$platform"
             rm -rf "$dest.partial"
             cp -R "$src" "$dest.partial"
             # A folder open on Windows cannot be removed ("Resource busy"): then
@@ -163,13 +168,13 @@ jobs:
             ls -la "$dest"
 
             # Delete the oldest builds (by build number) so the disk does not fill up.
-            ls "$ARTIFACTS_DIR/$platform" | { grep -E -- '-build[0-9]+' || true; } \
+            ls "$out/$platform" | { grep -E -- '-build[0-9]+' || true; } \
               | { grep -v '\.partial$' || true; } \
               | awk -F'-build' '{print $2 " " $0}' | sort -rn \
               | tail -n +$((KEEP_BUILDS + 1)) | cut -d' ' -f2- \
               | while IFS= read -r old; do
                   echo "Removing old build $platform/$old"
-                  rm -rf "$ARTIFACTS_DIR/$platform/$old" || echo "::warning::Could not remove $platform/$old"
+                  rm -rf "$out/$platform/$old" || echo "::warning::Could not remove $platform/$old"
                 done
           done
 
