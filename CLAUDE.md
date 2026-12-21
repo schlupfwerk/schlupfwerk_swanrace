@@ -608,8 +608,8 @@ compilado e enviado ao TestFlight. No futuro, isso pode rodar no GitHub Actions
 ## Versionamento
 - **Formato:** `1.0.0-build00142` = versão base + número do build. Na tela: `v1.0.0-build00142`
   (até a 0.0.9 era `Alpha 0.0.9-build…`).
-- **Versão base** em `project.godot` (`application/config/version`). Estamos na **1.2.1**
-  (cenário com mais modelos do Meshy, R8 no AAB, celular em Ultra baixa ao abrir a 1.2; a 1.2.0, build 113,
+- **Versão base** em `project.godot` (`application/config/version`). Estamos na **1.2.2**
+  (correção do crash da música do pódio no Android, que vinha desde a 1.1.0; a 1.2.1, build 118, trouxe cenário com mais modelos do Meshy, R8 no AAB, celular em Ultra baixa ao abrir a 1.2; a 1.2.0, build 113,
   trouxe cisne e acessórios do Meshy, cel shading, corrida rápida, modo leve e buzina que responde, e só
   saiu no PC; a 1.1.1,
   build 105, foi de correções; a 1.1.0, de 2026-12-01, build 104, trouxe gráficos com modelos do Meshy e sons gravados; a 1.0.4 nunca saiu e entrou nela; a 1.0.0, de 2026-11-26, foi a primeira sem "alpha"; ainda testando as primeiras versões);
