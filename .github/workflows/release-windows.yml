@@ -44,13 +44,13 @@ jobs:
           base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
           mkdir -p "$RUNNER_TEMP/godot"
           curl -sSL -o "$RUNNER_TEMP/godot.zip" "$base/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          # The Windows runner image has no unzip: 7-Zip is there (`e` drops the folders).
+          7z x -y -o"$RUNNER_TEMP/godot" "$RUNNER_TEMP/godot.zip" > /dev/null
           curl -sSL -o "$RUNNER_TEMP/templates.tpz" "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           templates="$APPDATA/Godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$templates"
-          unzip -q -j "$RUNNER_TEMP/templates.tpz" "templates/version.txt" \
-            "templates/windows_release_x86_64.exe" "templates/windows_release_x86_64_console.exe" \
-            -d "$templates"
+          7z e -y -tzip -o"$templates" "$RUNNER_TEMP/templates.tpz" "templates/version.txt" \
+            "templates/windows_release_x86_64.exe" "templates/windows_release_x86_64_console.exe" > /dev/null
           echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_win64_console.exe" >> "$GITHUB_ENV"
 
       - name: Import the project
