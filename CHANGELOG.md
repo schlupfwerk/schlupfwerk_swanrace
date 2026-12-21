@@ -5,7 +5,9 @@ All notable changes to Swan Race. The format follows
 
 ## [Unreleased]
 
-## [1.2.2]
+## [1.2.2] - 2026-12-21
+
+Released as build 121.
 
 Fixes a crash on the podium.
 
