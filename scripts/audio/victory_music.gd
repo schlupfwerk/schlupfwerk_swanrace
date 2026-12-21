@@ -6,7 +6,8 @@ extends RefCounted
 
 const RATE := IslandMusic.RATE
 const BPM := 112.0
-const CACHE_PATH := "user://music_podium_v1.wav"
+## v2: v1 caches were saved without the Sfx.LOOP_PAD margin.
+const CACHE_PATH := "user://music_podium_v2.wav"
 ## C, F, G, C / Am, F, G, C (MIDI notes).
 const CHORDS := [
 	[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67],
@@ -21,10 +22,8 @@ const MELODY := [
 
 static func load_or_render() -> AudioStreamWAV:
 	if FileAccess.file_exists(CACHE_PATH):
-		var cached := AudioStreamWAV.load_from_file(CACHE_PATH)
+		var cached := Sfx.load_loop(CACHE_PATH)
 		if cached:
-			cached.loop_mode = AudioStreamWAV.LOOP_FORWARD
-			cached.loop_end = cached.data.size() / 2
 			return cached
 	var stream := render()
 	stream.save_to_wav(CACHE_PATH)
@@ -71,7 +70,9 @@ static func render() -> AudioStreamWAV:
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = RATE
 	stream.stereo = false
-	stream.data = data
+	# Without the pad the mixer reads past the buffer at the loop point and
+	# the game crashes on Android (AudioStreamPlaybackWAV::_mix_internal).
+	stream.data = Sfx.pad_loop(data)
 	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	stream.loop_end = total
 	return stream

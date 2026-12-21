@@ -5,6 +5,16 @@ All notable changes to Swan Race. The format follows
 
 ## [Unreleased]
 
+## [1.2.2]
+
+Fixes a crash on the podium.
+
+### Fixed
+
+- The game could close on Android while the podium music looped after a race (a native crash in
+  the audio mixer, seen in Android Vitals since 1.1.0). The podium music now loops with the same
+  safety margin as the rest of the music. (#64)
+
 ## [1.2.1] - 2026-12-08
 
 Released as build 118.
@@ -186,6 +196,7 @@ Released as build 101.
 - Deploy share organised as one folder per platform and per build. (#30)
 - The build mounts the deploy share again when its session has gone stale. (#36)
 
+[1.2.2]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...v1.2.0
 [1.1.1]: https://github.com/schlupfwerk/schlupfwerk_swanrace/compare/v1.1.0...v1.2.0
